@@ -1,0 +1,9 @@
+Group Name: ITMS (Intelligent Ticketing Managment System) - Group2
+
+Member Details:                             Student IDs:
+    Perumal Lingon			                A0092646X
+    Muhammad Khairulanwar Bin Raduan	    A0315581E
+    Ekta Paresh Upadhyay		            A0315368Y
+    Ramu Gogulanaath                        A0315385B
+
+Link to GitHub Repository: https://github.com/Ekta-iss/MVP-IRS

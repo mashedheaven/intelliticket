@@ -1,0 +1,19 @@
+scikit-learn
+pandas
+hug
+tensorflow
+prometheus_client
+grafana
+jupyterlab
+streamlit
+mlxtend
+openai
+streamlit
+requests
+numpy
+joblib   # For saving the model (if using scikit-learn)
+transformers   # For HuggingFace models (if using)
+torch
+datasets
+experta
+plotly

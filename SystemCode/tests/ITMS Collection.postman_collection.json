@@ -1,0 +1,469 @@
+{
+	"info": {
+		"_postman_id": "f4a84e50-4406-4bfc-a00f-42e3fef24487",
+		"name": "ITMS Collection",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+		"_exporter_id": "44025326",
+		"_collection_link": "https://gogul-5134092.postman.co/workspace/Gogul's-Workspace~9d520196-c696-4353-8dc5-458672945138/collection/44025326-f4a84e50-4406-4bfc-a00f-42e3fef24487?action=share&source=collection_link&creator=44025326"
+	},
+	"item": [
+		{
+			"name": "Incident",
+			"item": [
+				{
+					"name": "List All Incidents",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "http://127.0.0.1:8000/incidents",
+							"protocol": "http",
+							"host": [
+								"127",
+								"0",
+								"0",
+								"1"
+							],
+							"port": "8000",
+							"path": [
+								"incidents"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Specific Incident Number",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "http://127.0.0.1:8000/incidents/INC002?state=Open",
+							"protocol": "http",
+							"host": [
+								"127",
+								"0",
+								"0",
+								"1"
+							],
+							"port": "8000",
+							"path": [
+								"incidents",
+								"INC002"
+							],
+							"query": [
+								{
+									"key": "state",
+									"value": "Open"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Add Incidents",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\r\n        \"number\": \"INC005\",\r\n        \"state\": \"Invalid\",\r\n        \"priority\": \"SuperHigh\",\r\n        \"short_description\": \"Invalid Incident\"\r\n    }",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "http://127.0.0.1:8000/incidents/",
+							"protocol": "http",
+							"host": [
+								"127",
+								"0",
+								"0",
+								"1"
+							],
+							"port": "8000",
+							"path": [
+								"incidents",
+								""
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Update Incident",
+					"request": {
+						"method": "PUT",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\"priority\": \"Testing\"}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "http://127.0.0.1:8000/incidents/INC005",
+							"protocol": "http",
+							"host": [
+								"127",
+								"0",
+								"0",
+								"1"
+							],
+							"port": "8000",
+							"path": [
+								"incidents",
+								"INC005"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Delete Incident",
+					"request": {
+						"method": "DELETE",
+						"header": [],
+						"url": {
+							"raw": "http://127.0.0.1:8000/incidents/INC005",
+							"protocol": "http",
+							"host": [
+								"127",
+								"0",
+								"0",
+								"1"
+							],
+							"port": "8000",
+							"path": [
+								"incidents",
+								"INC005"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Resolved",
+					"request": {
+						"method": "PUT",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": " {\"resolution_notes\": \"Issue resolved during testing\",\r\n\"resolution_codes\": \"TEST-RESOLUTION\"\r\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "http://127.0.0.1:8000/incidents/INC005/resolve",
+							"protocol": "http",
+							"host": [
+								"127",
+								"0",
+								"0",
+								"1"
+							],
+							"port": "8000",
+							"path": [
+								"incidents",
+								"INC005",
+								"resolve"
+							]
+						}
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "Issue Resolution",
+			"item": [
+				{
+					"name": "Create Resolution",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\r\n  \"issue_category\": \"Access & Connectivity\",\r\n  \"issue_sub_category\": \"Configuration Check\",\r\n  \"possible_fix\": \"Verify network settings and restart router\"\r\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{URL}}/issue-resolutions",
+							"host": [
+								"{{URL}}"
+							],
+							"path": [
+								"issue-resolutions"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Get Info",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{URL}}/issue-resolutions/",
+							"host": [
+								"{{URL}}"
+							],
+							"path": [
+								"issue-resolutions",
+								""
+							],
+							"query": [
+								{
+									"key": "category",
+									"value": "Access%20%26%20Connectivity",
+									"disabled": true
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Update Resolution",
+					"request": {
+						"method": "PUT",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\r\n  \"issue_category\": \"Updated Category\",\r\n  \"issue_sub_category\": \"Updated Subcategory\",\r\n  \"possible_fix\": \"New resolution steps\"\r\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{URL}}/issue-resolutions/1",
+							"host": [
+								"{{URL}}"
+							],
+							"path": [
+								"issue-resolutions",
+								"1"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Delete",
+					"request": {
+						"method": "DELETE",
+						"header": [],
+						"url": {
+							"raw": "{{URL}}/issue-resolutions",
+							"host": [
+								"{{URL}}"
+							],
+							"path": [
+								"issue-resolutions"
+							]
+						}
+					},
+					"response": []
+				}
+			],
+			"description": "Resolution"
+		},
+		{
+			"name": "Employee",
+			"item": [
+				{
+					"name": "Create a new employee",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\r\n  \"employee_id\": \"EMP011\",\r\n  \"name\": \"John Doe\",\r\n  \"email\": \"john.doe@example.com\",\r\n  \"phone\": \"+1234567890\",\r\n  \"band\": \"E3\",\r\n  \"department\": \"IT\",\r\n  \"designation\": \"Software Engineer\",\r\n  \"manager_email\": \"manager@example.com\",\r\n  \"date_joined\": \"2023-01-15\"\r\n}\r\n",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{URL}}/employees",
+							"host": [
+								"{{URL}}"
+							],
+							"path": [
+								"employees"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Gert all employees details",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{URL}}/employees",
+							"host": [
+								"{{URL}}"
+							],
+							"path": [
+								"employees"
+							],
+							"query": [
+								{
+									"key": "department",
+									"value": "IT",
+									"disabled": true
+								},
+								{
+									"key": "",
+									"value": "",
+									"disabled": true
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Get Employee Number",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{URL}}/employees/EMP001",
+							"host": [
+								"{{URL}}"
+							],
+							"path": [
+								"employees",
+								"EMP001"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "New Request",
+					"request": {
+						"method": "PUT",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\r\n  \"designation\": \"Senior Software Engineer\",\r\n  \"band\": \"E4\"\r\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{URL}}/employees/EMP001",
+							"host": [
+								"{{URL}}"
+							],
+							"path": [
+								"employees",
+								"EMP001"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Delete an employee",
+					"request": {
+						"method": "DELETE",
+						"header": [],
+						"url": {
+							"raw": "{{URL}}/employees/EMP011",
+							"host": [
+								"{{URL}}"
+							],
+							"path": [
+								"employees",
+								"EMP011"
+							]
+						}
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "Classifier",
+			"item": [
+				{
+					"name": "getCategorySubcategory",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\r\n  \"description\": \"The host is down on our monitoring solution\"\r\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{URL}}/classifier/getCategorySubCategoryResolution",
+							"host": [
+								"{{URL}}"
+							],
+							"path": [
+								"classifier",
+								"getCategorySubCategoryResolution"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "assign-and-create-ticket",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\r\n  \"text\": \"Issue with the login page not loading properly.\",\r\n  \"label\": \"Technical Issue\",\r\n  \"sublabel\": \"Login Issue\",\r\n  \"Action\": \"Investigate and resolve login issue.\",\r\n  \"user_email\": \"kelly.carrillo@Company1.com\",\r\n  \"impact\": \"Site Impact/Department\",\r\n  \"urgency\": \"Within 3 days\",\r\n  \"severity\": \"Medium\"\r\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{URL}}/assign_and_create_ticket",
+							"host": [
+								"{{URL}}"
+							],
+							"path": [
+								"assign_and_create_ticket"
+							]
+						}
+					},
+					"response": []
+				}
+			]
+		}
+	]
+}

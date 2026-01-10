@@ -1,0 +1,2 @@
+If you made any changes and would like to confirm the transaction in the development environment, upload the necessary sql scripts and save it with the data and name.
+Example: 20241231_AddTables
