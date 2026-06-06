@@ -414,22 +414,7 @@ def read_user(user_id: int, db: Session = Depends(get_db)):
         raise HTTPException(status_code=404, detail="User not found")
     return db_user
 
-#Delete the below code
-@app.get("/db-test")
-def test_db_connection(db: Session = Depends(get_db)):
-    try:
-        # Execute a simple query using SQLAlchemy
-        result = db.execute(text("SELECT version();")).fetchone()
-        return {
-            "status": "success",
-            "message": "Database connection successful",
-            "version": result[0]
-        }
-    except Exception as e:
-        return {
-            "status": "error",
-            "message": f"Database connection failed: {str(e)}"
-        }
+
 
 # Add startup and shutdown events
 @app.on_event("startup")
