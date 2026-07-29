@@ -1,0 +1,50 @@
+# Operating-system files
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Python bytecode and tooling caches
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.pyre/
+.tox/
+.nox/
+.hypothesis/
+.coverage
+.coverage.*
+htmlcov/
+
+# Virtual environments and Python packaging output
+.venv/
+venv/
+env/
+ENV/
+build/
+dist/
+*.egg-info/
+*.egg
+
+# Jupyter and application runtime output
+.ipynb_checkpoints/
+*.log
+logs/
+*.db
+*.sqlite
+*.sqlite3
+
+# Local configuration and secrets
+.env
+.env.*
+!.env.example
+**/.streamlit/secrets.toml
+
+# Generated machine-learning artifacts
+saved_model/
+ticket_classifier_model/
+ticket_classifier_tokenizer/
+*.pt
+*.pth
