@@ -143,6 +143,12 @@ After the backend starts, verify the service with:
 curl http://127.0.0.1:8000/health
 ```
 
+The chatbot's UI helpers and dashboard calculations have tests that need neither the backend nor Streamlit running. From `SystemCode`:
+
+```bash
+python -m pytest tests/test_chatbot_ui.py
+```
+
 The repository also includes a Postman collection at [`SystemCode/tests/ITMS Collection.postman_collection.json`](SystemCode/tests/ITMS%20Collection.postman_collection.json). The Python tests are in progress and currently need additional fixture/dependency cleanup before they are suitable as a reliable CI command.
 
 ## Security and repository hygiene
