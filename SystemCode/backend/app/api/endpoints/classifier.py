@@ -28,6 +28,9 @@ except ImportError as e:
 # Only one router instance should be used for all endpoints
 router = APIRouter()
 
+# Tickets in these states no longer count towards an agent's workload
+FINISHED_STATES = ["Closed", "Resolved", "Cancelled"]
+
 # Define request and response models
 class ClassificationRequest(BaseModel):
     description: str
@@ -102,8 +105,15 @@ def assign_and_create_ticket(
     """
     Integrate decision engine: assign agent and create ticket in one call.
     """
-    # 1. Call the decision engine
-    assignment = assign_agent_to_ticket(ticket.dict())
+    # 1. Call the decision engine, telling it how busy each agent is
+    assignee = func.lower(Incident.assigned_to_email)
+    open_tickets = dict(
+        db.query(assignee, func.count())
+        .filter(assignee.isnot(None), Incident.state.notin_(FINISHED_STATES))
+        .group_by(assignee)
+        .all()
+    )
+    assignment = assign_agent_to_ticket(ticket.dict(), open_tickets=open_tickets)
     if not assignment or not assignment.get("assigned_to"):
         raise HTTPException(status_code=500, detail="Decision engine did not return an assigned agent.")
 
