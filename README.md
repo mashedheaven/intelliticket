@@ -17,7 +17,8 @@ The runnable application is in [`SystemCode`](SystemCode/).
 | --- | --- |
 | [`SystemCode/backend`](SystemCode/backend/) | FastAPI application and database models |
 | [`SystemCode/chatbot`](SystemCode/chatbot/) | Streamlit chatbot and incident dashboard |
-| [`SystemCode/classifier`](SystemCode/classifier/) | Classification and ticket-assignment logic |
+| [`SystemCode/backend/classifier`](SystemCode/backend/classifier/) | Classification and ticket-assignment logic |
+| [`SystemCode/classifier`](SystemCode/classifier/) | Earlier copy of the classification and assignment logic, not used by the application |
 | [`SystemCode/sql_scripts`](SystemCode/sql_scripts/) | PostgreSQL schema, data import, and SQL utilities |
 | [`SystemCode/monitoring`](SystemCode/monitoring/) | Metrics exporter and Grafana dashboard definition |
 | [`SystemCode/tests`](SystemCode/tests/) | Postman collection and in-progress Python tests |
@@ -143,7 +144,18 @@ After the backend starts, verify the service with:
 curl http://127.0.0.1:8000/health
 ```
 
-The repository also includes a Postman collection at [`SystemCode/tests/ITMS Collection.postman_collection.json`](SystemCode/tests/ITMS%20Collection.postman_collection.json). The Python tests are in progress and currently need additional fixture/dependency cleanup before they are suitable as a reliable CI command.
+These tests need no running backend or database. From `SystemCode`:
+
+```bash
+python -m pip install pytest
+python -m pytest tests/test_chatbot_ui.py tests/test_chatbot_flow.py tests/test_ticket_routing.py
+```
+
+- `test_chatbot_ui.py` covers the card HTML and dashboard numbers.
+- `test_chatbot_flow.py` runs the real Streamlit app through every chat path with the API calls faked.
+- `test_ticket_routing.py` checks which help desk agent gets which ticket.
+
+The repository also includes a Postman collection at [`SystemCode/tests/ITMS Collection.postman_collection.json`](SystemCode/tests/ITMS%20Collection.postman_collection.json). The other Python tests are in progress and currently need additional fixture/dependency cleanup before they are suitable as a reliable CI command.
 
 ## Security and repository hygiene
 

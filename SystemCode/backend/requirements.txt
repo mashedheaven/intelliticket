@@ -1,7 +1,7 @@
 --only-binary=psycopg2-binary
 fastapi==0.115.12
 uvicorn==0.21.1
-sqlalchemy>=2.0.29  # Upgraded version
+sqlalchemy>=2.0.29,<2.1  # 2.1 defaults to psycopg 3, this project uses psycopg2
 psycopg2-binary==2.9.10
 python-dotenv==1.0.0
 pydantic>=2.7.0   # Upgraded version

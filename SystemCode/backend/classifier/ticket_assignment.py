@@ -11,8 +11,9 @@ class Employee(Fact):
     pass
 
 class TicketAssignment(KnowledgeEngine):
-    def __init__(self, employee_file="1000Records_incident.xlsx", sheet_name="Employee"):
+    def __init__(self, employee_file="1000Records_incident.xlsx", sheet_name="Employee", open_tickets=None):
         super().__init__()
+        self.open_tickets = open_tickets or {}  # email in lower case -> number of open tickets
         
         # Get the absolute path of the classifier folder and create the full file path
         BASE_DIR = os.path.dirname(os.path.abspath(__file__))  # Current script's directory
@@ -54,15 +55,30 @@ class TicketAssignment(KnowledgeEngine):
     def assign_severity(self, severity):
         if severity in ["Low", "Medium", "High"]:
             self.declare(Fact(severity=severity))
+        else:
+            self.declare(Fact(severity="Low"))
 
     @Rule(
-        OR(
-            AND(Fact(priority="High"), Fact(impact_level=W(), urgency_level=W())),
-            AND(Fact(impact_level="High"), Fact(priority=W(), urgency_level=W())),
-            AND(Fact(urgency_level="High"), Fact(priority=W(), impact_level=W())),
-            Ticket(severity="High")
-        )
+        Fact(priority=MATCH.priority),
+        Fact(impact_level=MATCH.impact_level),
+        Fact(urgency_level=MATCH.urgency_level),
+        Fact(severity=MATCH.severity)
     )
+    def assign_level(self, priority, impact_level, urgency_level, severity):
+        """A ticket is as serious as the most serious of its four ratings.
+
+        This must wait for all four. Deciding on fewer makes the result depend on the order
+        the rules fire in, which changes every time Python starts.
+        """
+        ratings = [priority, impact_level, urgency_level, severity]
+        if "High" in ratings:
+            self.declare(Fact(level="High"))
+        elif "Medium" in ratings:
+            self.declare(Fact(level="Medium"))
+        else:
+            self.declare(Fact(level="Low"))
+
+    @Rule(Fact(level="High"))
     def assign_to_high_band_helpdesk(self):
         try:
             assigned_employee = self.find_available_employee(["M1", "E3"])
@@ -70,22 +86,7 @@ class TicketAssignment(KnowledgeEngine):
         except ValueError as e:
             print(f"Error assigning ticket: {e}")
 
-    @Rule(
-        AND(
-            OR(
-                Fact(priority="Medium"),
-                Fact(impact_level="Medium"),
-                Fact(urgency_level="Medium"),
-                Ticket(severity="Medium")
-            ),
-            NOT(OR(
-                Fact(priority="High"),
-                Fact(impact_level="High"),
-                Fact(urgency_level="High"),
-                Ticket(severity="High")
-            ))
-        )
-    )
+    @Rule(Fact(level="Medium"))
     def assign_to_mid_band_helpdesk(self):
         try:
             assigned_employee = self.find_available_employee(["E2"])
@@ -93,26 +94,7 @@ class TicketAssignment(KnowledgeEngine):
         except ValueError as e:
             print(f"Error assigning ticket: {e}")
 
-    @Rule(
-        AND(
-            OR(
-                Fact(priority="Low"),
-                Fact(impact_level="Low"),
-                Fact(urgency_level="Low"),
-                Ticket(severity="Low")
-            ),
-            NOT(OR(
-                Fact(priority="High"),
-                Fact(impact_level="High"),
-                Fact(urgency_level="High"),
-                Ticket(severity="High"),
-                Fact(priority="Medium"),
-                Fact(impact_level="Medium"),
-                Fact(urgency_level="Medium"),
-                Ticket(severity="Medium")
-            ))
-        )
-    )
+    @Rule(Fact(level="Low"))
     def assign_to_low_band_helpdesk(self):
         try:
             assigned_employee = self.find_available_employee(["E1"])
@@ -121,7 +103,7 @@ class TicketAssignment(KnowledgeEngine):
             print(f"Error assigning ticket: {e}")
 
     def find_available_employee(self, bands):
-        """Simulates finding an available employee from the given bands."""
+        """Finds the help desk employee in the given bands with the fewest open tickets."""
         # 1. Filter employees from the Helpdesk department
         helpdesk_employees = self.employee_df[self.employee_df["Department"] == "Helpdesk"]
         print("Helpdesk employees after department filtering:")
@@ -132,14 +114,16 @@ class TicketAssignment(KnowledgeEngine):
         print(f"Matching employees after band filtering: {', '.join(bands)}")
         print(available_employees[['Employee ID', 'Name', 'Band', 'Email']])  # Debugging print
 
-        # 4. Return the first available employee (or other desired attributes)
+        # 3. Return the one with the fewest open tickets (the first of them, if several are equal)
         if not available_employees.empty:
-            print(f"Returning the first available employee: {available_employees.iloc[0]['Name']}")
-            return available_employees.iloc[0]  # Return the entire row (Series)
+            open_tickets = available_employees["Email"].str.lower().map(lambda email: self.open_tickets.get(email, 0))
+            employee = available_employees.loc[open_tickets.idxmin()]
+            print(f"Returning the employee with the fewest open tickets: {employee['Name']}")
+            return employee  # Return the entire row (Series)
         else:
             raise ValueError("No available employee found in the specified bands and department.")
 
-def assign_agent_to_ticket(ticket, employee_file="1000Records_incident.xlsx", sheet_name="Employee"):
+def assign_agent_to_ticket(ticket, employee_file="1000Records_incident.xlsx", sheet_name="Employee", open_tickets=None):
     """
     Processes a ticket using the decision engine to determine the assigned employee and update ticket attributes.
     
@@ -147,16 +131,18 @@ def assign_agent_to_ticket(ticket, employee_file="1000Records_incident.xlsx", sh
         ticket: A dictionary representing the ticket.
         employee_file: File path to employee data Excel file.
         sheet_name: Sheet name to use from the Excel file.
+        open_tickets: How many open tickets each agent has, by lower-case email. Agents not listed have none.
         
     Returns:
         A dictionary representing the updated ticket with assigned_to email and updated attributes.
     """
-    engine = TicketAssignment(employee_file, sheet_name)
+    engine = TicketAssignment(employee_file, sheet_name, open_tickets)
     engine.reset()
 
     user_email = ticket.get('user_email')
     if user_email:
-        user_row = engine.employee_df[engine.employee_df['Email'] == user_email]
+        # The API lower-cases the domain, so compare without looking at capitals
+        user_row = engine.employee_df[engine.employee_df['Email'].str.lower() == user_email.lower()]
         if not user_row.empty:
             ticket['user_band'] = user_row.iloc[0]['Band']
         else:
