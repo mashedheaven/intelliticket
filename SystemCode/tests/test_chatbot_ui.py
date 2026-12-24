@@ -5,7 +5,7 @@ Run from SystemCode:  python -m pytest tests/test_chatbot_ui.py
 
 import os
 import sys
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from html.parser import HTMLParser
 
 import pandas as pd
@@ -53,6 +53,26 @@ def test_md_inline_keeps_bold_and_code_only():
     out = theme.md_inline("Ticket `INC1` for **Daniel** <b>x</b>")
     assert "<strong" in out and "<code" in out and "&lt;b&gt;" in out
 
+def test_newlines_cannot_end_the_html_block():
+    for out in (theme.user_message("log:\n\n# Heading\n![x](http://example.org/a.png)"), theme.esc("a\r\n\r\nb"),
+                theme.status_card({"short_description": "a\n\n![x](http://example.org/a.png)"})):
+        assert "\n" not in out
+    assert "a<br><br>b" in theme.user_message("a\n\nb")
+
+def test_md_inline_links():
+    out = theme.md_inline("Open [Icinga](https://icinga.example.com/host?a=1&b=2) now")
+    assert 'href="https://icinga.example.com/host?a=1&amp;b=2"' in out and ">Icinga</a>" in out
+    assert "<a " not in theme.md_inline("[x](javascript:alert(1))")
+    assert 'onmouseover="' not in theme.md_inline('[x](https://a.com/"onmouseover="alert(1))')
+
+def test_md_inline_drops_unclosed_code_marker():
+    assert theme.md_inline("run the command `ping") == "run the command ping"
+
+def test_no_match_labels_are_not_shown():
+    assert theme.label_or_none("No matching category or subcategory found.") is None
+    assert theme.label_or_none("Network") == "Network"
+    assert theme.classified_line("No matching category or subcategory found.", None) == ""
+
 def test_parse_resolution_with_sentences():
     fix = theme.parse_resolution(
         "1. **Check Permissions**: Ensure that the user has access. This can be done on the drive."
@@ -88,9 +108,19 @@ def test_time_helpers():
     assert theme.format_when("2026-12-18T09:42:00") == "18 Dec 2026, 09:42"
     assert theme.format_when(None) == "Not recorded"
 
+def test_time_ago_reads_backend_times_as_local():
+    """The backend writes datetime.now() with no offset."""
+    stamp = (datetime.now() - timedelta(minutes=5)).isoformat()
+    assert theme.time_ago(stamp) == "5 minutes ago"
+
 def test_ticket_id_detection():
     assert theme.looks_like_ticket_id("INC2116204")
     assert not theme.looks_like_ticket_id("my laptop is broken")
+
+def test_email_detection():
+    assert theme.looks_like_email(" priya.nair@example.com ")
+    for text in ("priya", "priya@example", "priya nair@example.com", "a@b@example.com", ""):
+        assert not theme.looks_like_email(text)
 
 def test_greeting():
     assert theme.greeting(datetime(2026, 1, 1, 9)) == "Good morning"
@@ -108,6 +138,8 @@ STATUS = {
     {"type": "status", "data": {}},
     {"type": "suggestion", "data": {"resolution": "1. **Reconnect**: Quit the client. Reopen it.", "position": 1,
                                     "total": 3, "category": "Network", "subcategory": "VPN", "show_class": True}},
+    {"type": "suggestion", "data": {"resolution": "1. **Look**: See [the page](https://example.com) and run `ping", "position": 10, "total": 10}},
+    {"type": "classified", "data": {"category": "Network", "subcategory": "VPN"}},
     {"type": "resolved", "data": {"number": "INC2117731", "category": "Network", "subcategory": "VPN", "suggestion_no": 1}},
     {"type": "assigned", "data": {"ticket": {"number": "INC2117732", "assigned_to_name": "Daniel Koh",
                                              "assigned_to_email": "daniel@example.com"},
@@ -120,8 +152,12 @@ def test_cards_render_balanced_html(spec):
 
 def test_status_card_content():
     markup = theme.status_card(STATUS)
-    for text in ("INC2116204", "Daniel Koh", "Email client", "18 Dec 2026, 09:42", "reach Daniel by email"):
+    for text in ("INC2116204", "Daniel Koh", "Email client", "18 Dec 2026, 09:42", "Daniel Koh by email"):
         assert text in markup
+
+def test_status_card_for_a_closed_unassigned_ticket():
+    markup = theme.status_card({"number": "INC1", "state": "Closed"})
+    assert "Not assigned yet" not in markup and "by email" not in markup
 
 def test_unknown_card_is_empty():
     assert theme.render_card({"type": "nope"}) == ""
@@ -145,6 +181,18 @@ def test_topic_rows_top_n_and_width():
     rows = dd.topic_rows(df)
     assert len(rows) == 10 and rows[0]["count"] == 111 and rows[0]["width"] == 100
 
+def test_topics_with_the_same_words_are_told_apart():
+    df = pd.DataFrame({"Topic ID": [1, 7, 9], "Incident Count": [5, 4, 3],
+                       "Topic Description": ["1_slow_disk", "7_slow_disk", "9_eks_aws"], "Percentage": [1.0] * 3})
+    assert [r["name"] for r in dd.topic_rows(df)] == ["Slow disk (topic 1)", "Slow disk (topic 7)", "Eks aws"]
+
+def test_heatmap_uses_the_whole_colour_range():
+    """Near-even data should still show where the quiet and busy slots are."""
+    df = pd.DataFrame([{"Hour": h, "Weekday": d} for d in range(7) for h in range(0, 24, 2) for _ in range(100)] + [{"Hour": 8, "Weekday": 2}])
+    grid = dd.heatmap_grid(df)
+    assert dd.heatmap_range(grid) == (100, 101)
+    assert grid[2]["cells"][4]["level"] == 1 and grid[0]["cells"][0]["level"] == 0
+
 def test_heatmap_grid_shape_and_peak():
     df = pd.DataFrame({"Hour": [8, 9, 9, 23], "Weekday": [0, 0, 0, 6]})
     grid = dd.heatmap_grid(df)
@@ -154,9 +202,9 @@ def test_heatmap_grid_shape_and_peak():
     assert grid[6]["cells"][11]["count"] == 1
 
 def test_agent_rows_maps_numeric_risk():
-    df = pd.DataFrame({"Agent": ["A", "B"], "Ticket Count": [10, 20], "Burnout Risk": [0, 1]})
+    df = pd.DataFrame({"Agent": ["A", "Agent24"], "Ticket Count": [10, 20], "Burnout Risk": [0, 1]})
     rows = dd.agent_rows(df)
-    assert rows[0] == {"name": "B", "count": 20, "height": 1.0, "risk": "High"}
+    assert rows[0] == {"name": "Agent 24", "count": 20, "width": 100.0, "risk": "High"}
     assert rows[1]["risk"] == "Low"
 
 def test_sla_rows_use_each_priority_target():
@@ -168,8 +216,9 @@ def test_sla_rows_use_each_priority_target():
     })
     rows = dd.sla_rows(df)
     critical, low = rows
-    assert critical["predicted_pct"] == pytest.approx(125) and critical["breach"]
-    assert low["actual_pct"] == pytest.approx(75) and not low["breach"]
+    assert critical["predicted_pct"] == pytest.approx(125) and critical["predicted_over"]
+    assert critical["actual_pct"] == pytest.approx(75) and not critical["actual_over"]
+    assert low["actual_pct"] == pytest.approx(75) and not (low["actual_over"] or low["predicted_over"])
     assert critical["target_at"] == pytest.approx(100 / 140 * 100)
 
 def test_rating_summary():

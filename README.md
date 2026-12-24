@@ -143,13 +143,14 @@ After the backend starts, verify the service with:
 curl http://127.0.0.1:8000/health
 ```
 
-The chatbot's UI helpers and dashboard calculations have tests that need neither the backend nor Streamlit running. From `SystemCode`:
+The interface has its own tests, which need no backend or database. `test_chatbot_ui.py` covers the card HTML and dashboard numbers, and `test_chatbot_flow.py` runs the real Streamlit app through every chat path with the API calls faked. From `SystemCode`:
 
 ```bash
-python -m pytest tests/test_chatbot_ui.py
+python -m pip install pytest
+python -m pytest tests/test_chatbot_ui.py tests/test_chatbot_flow.py
 ```
 
-The repository also includes a Postman collection at [`SystemCode/tests/ITMS Collection.postman_collection.json`](SystemCode/tests/ITMS%20Collection.postman_collection.json). The Python tests are in progress and currently need additional fixture/dependency cleanup before they are suitable as a reliable CI command.
+The repository also includes a Postman collection at [`SystemCode/tests/ITMS Collection.postman_collection.json`](SystemCode/tests/ITMS%20Collection.postman_collection.json). The other Python tests are in progress and currently need additional fixture/dependency cleanup before they are suitable as a reliable CI command.
 
 ## Security and repository hygiene
 
