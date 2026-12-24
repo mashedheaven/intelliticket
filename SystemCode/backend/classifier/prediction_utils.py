@@ -268,11 +268,12 @@ def get_category_subcategory_resolutions(text):
     # Randomly choose one resolution action
     selected_action = random.choice(actions)
     
-    # Use regex to find and split based on numbering pattern (1., 2., 3., etc.)
-    resolution_pattern = r"(\d+\.\s\*\*[^*]+\*\*[^1-9]*)"
+    # Each resolution runs from its "1. **Title**" to the next one, or to the end of the text.
+    # Digits inside a step (hostnames, links, phone numbers) must not end it.
+    resolution_pattern = r"\d+\.\s\*\*[^*]+\*\*.*?(?=\s\d+\.\s\*\*|\Z)"
     
     # Extract all resolutions using the pattern
-    resolutions_list = re.findall(resolution_pattern, selected_action)
+    resolutions_list = re.findall(resolution_pattern, selected_action, flags=re.DOTALL)
     
     # If no resolutions were found, return a fallback
     if not resolutions_list:

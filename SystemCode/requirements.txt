@@ -5,10 +5,9 @@ tensorflow
 prometheus_client
 grafana
 jupyterlab
-streamlit
+streamlit>=1.50
 mlxtend
 openai
-streamlit
 requests
 numpy
 joblib   # For saving the model (if using scikit-learn)
