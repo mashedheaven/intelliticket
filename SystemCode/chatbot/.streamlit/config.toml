@@ -1,5 +1,8 @@
 # Base theme for Streamlit's own widgets (spinner, chat input, alerts).
 # The glass styling on top of this lives in theme.py.
+[client]
+toolbarMode = "minimal"  # no Deploy button or developer menu
+
 [theme]
 base = "dark"
 primaryColor = "#5EEAD4"

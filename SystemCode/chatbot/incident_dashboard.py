@@ -3,10 +3,11 @@ import pandas as pd
 import os
 import theme
 from theme import esc, GLASS, HEADING_FONT, MONO_FONT, TEAL, ORANGE, AMBER, BLUE, TEXT, TEXT_STRONG, TEXT_SOFT, TEXT_DIM, TEXT_MUTED
-from dashboard_data import topic_rows, heatmap_grid, cluster_summaries, agent_rows, sla_rows, rating_summary, kpi_tiles
+from dashboard_data import topic_rows, heatmap_grid, heatmap_range, cluster_summaries, agent_rows, sla_rows, rating_summary, kpi_tiles
 
 RISK_COLOURS = {"High": ORANGE, "Medium": AMBER, "Low": TEAL}
-SLA_SUBTITLE = "Average hours used, as a share of each priority's own SLA target"
+PREDICTED = "rgba(252,211,77,0.85)"
+SLA_SUBTITLE = "Average hours to resolve, as a share of each priority's own SLA target"
 PANEL = f"border-radius: 20px; padding: 22px; box-sizing: border-box; display: flex; flex-direction: column; gap: 18px; min-width: 0; {GLASS}"
 
 @st.cache_data
@@ -29,14 +30,19 @@ def panel_head(title, sub, right=""):
         f'{right}</div>'
     )
 
-def bar_row(label, width, colour, value, title="", label_cols="minmax(120px, 240px)", value_cols="96px"):
+def bar_row(label, width, colour, value, title="", label_cols="minmax(120px, 310px)", value_cols="96px", wide=False):
+    css_class = "it-bar-wide" if wide else "it-bar"
     return (
-        f'<div title="{esc(title)}" style="display: grid; grid-template-columns: {label_cols} minmax(0, 1fr) {value_cols}; align-items: center; gap: 16px">'
+        f'<div title="{esc(title)}" class="{css_class}" style="display: grid; grid-template-columns: {label_cols} minmax(0, 1fr) {value_cols}; align-items: center; gap: 16px">'
         f'<span style="font-size: 14px; color: {TEXT}; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{esc(label)}</span>'
         f'<div style="height: 12px; border-radius: 6px; background: rgba(255,255,255,0.05)">'
         f'<div style="height: 12px; border-radius: 6px; width: {width:.1f}%; background: {colour}"></div></div>'
         f'<span style="{MONO_FONT}; font-size: 12px; color: {TEXT_SOFT}; text-align: right">{esc(value)}</span></div>'
     )
+
+def panel_row(left, right):
+    """Two panels of equal height that stack when there isn't room for both."""
+    return f'<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 16px">{left}{right}</div>'
 
 def kpi_section(tiles):
     items = "".join(
@@ -51,24 +57,33 @@ def kpi_section(tiles):
 def topics_section(rows):
     bars = "".join(
         bar_row(r["name"], r["width"], TEAL if r["rank"] < 3 else f"rgba(94,234,212,{0.75 - r['rank'] * 0.04:.2f})",
-                f"{r['count']:,} · {r['pct']:.1f}%", title=r["raw"])
+                f"{r['count']:,} · {r['pct']:.1f}%", title=r["raw"], wide=True)
         for r in rows
     )
     right = f'<span style="font-size: 12px; color: {TEXT_MUTED}">Incidents · share of all</span>'
     return (
-        f'<section aria-label="Top 10 incident topics" style="{PANEL}">'
+        f'<section class="it-panel" aria-label="Top 10 incident topics" style="{PANEL}">'
         f'{panel_head("Top 10 incident topics", "Grouped by topic modelling on incident descriptions", right)}'
         f'<div style="display: flex; flex-direction: column; gap: 10px">{bars}</div></section>'
     )
 
+def heat_colour(level):
+    return f"rgba(94,234,212,{0.08 + 0.84 * level:.2f})"
+
 def heatmap_section(grid, clusters):
+    low, high = heatmap_range(grid)
+    scale = (
+        f'<div style="display: flex; align-items: center; gap: 8px; {MONO_FONT}; font-size: 11px; color: {TEXT_DIM}"><span>{low:,}</span>'
+        f'<span aria-hidden="true" style="width: 90px; height: 8px; border-radius: 4px; background: linear-gradient(90deg, {heat_colour(0)}, {heat_colour(1)})"></span>'
+        f'<span>{high:,} incidents</span></div>'
+    )
     rows = "".join(
         f'<div style="display: grid; grid-template-columns: 40px minmax(0, 1fr); align-items: center; gap: 10px">'
         f'<span style="font-size: 12px; color: {TEXT_DIM}">{r["day"]}</span>'
         f'<div style="display: grid; grid-template-columns: repeat({len(r["cells"])}, minmax(0, 1fr)); gap: 4px">'
         + "".join(
-            f'<div title="{r["day"]} {c["start"]:02d}:00 · {c["count"]:,} incidents" style="height: 24px; border-radius: 5px; '
-            f'background: rgba(94,234,212,{max(0.06, min(0.92, c["level"] * 0.92)):.2f})"></div>'
+            f'<div title="{r["day"]} {c["start"]:02d}:00 to {c["start"] + 24 // len(r["cells"]):02d}:00 · {c["count"]:,} incidents" style="height: 28px; border-radius: 5px; '
+            f'background: {heat_colour(c["level"])}"></div>'
             for c in r["cells"]
         )
         + "</div></div>"
@@ -80,31 +95,23 @@ def heatmap_section(grid, clusters):
         f'<div style="display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); {MONO_FONT}; font-size: 11px; color: {TEXT_MUTED}">{ticks}</div></div>'
     )
     cluster_cards = "".join(
-        f'<div style="border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column; gap: 3px; '
+        f'<div title="{k["count"]:,} incidents" style="border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column; gap: 3px; '
         f'background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08)">'
         f'<span style="font-size: 13px; font-weight: 500; color: {TEXT}">{esc(k["name"])}</span>'
-        f'<span style="font-size: 12px; color: {TEXT_DIM}">{k["share"]:.0f}% of incidents · busiest {k["peak_day"]} {k["peak_hour"]:02d}:00</span></div>'
+        f'<span style="font-size: 12px; color: {TEXT_DIM}">{k["share"]:.0f}% of incidents</span></div>'
         for k in clusters
     )
     return (
-        f'<section aria-label="Temporal patterns of incidents" style="{PANEL}; height: 100%">'
-        f'{panel_head("When incidents happen", "Volume by weekday and time of day, with clustered patterns")}'
+        f'<section class="it-panel" aria-label="Temporal patterns of incidents" style="{PANEL}; height: 100%">'
+        f'{panel_head("When incidents happen", "Volume by weekday and time of day, with clustered patterns", scale)}'
         f'<div style="display: flex; flex-direction: column; gap: 6px">{rows}{axis}</div>'
-        f'<div style="display: grid; grid-template-columns: repeat({max(1, len(clusters))}, minmax(0, 1fr)); gap: 10px">{cluster_cards}</div></section>'
+        f'<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px">{cluster_cards}</div></section>'
     )
 
 def burnout_section(agents, total_agents):
     bars = "".join(
-        f'<div title="{esc(a["name"])} · {a["count"]:,} tickets · {a["risk"]} risk" style="flex: 1 1 0; min-width: 0; height: 100%; '
-        f'display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 6px">'
-        f'<span style="{MONO_FONT}; font-size: 11px; color: {TEXT_SOFT}">{a["count"]:,}</span>'
-        f'<div style="width: 100%; max-width: 40px; border-radius: 8px 8px 3px 3px; height: {a["height"] * 170:.0f}px; '
-        f'background: {RISK_COLOURS[a["risk"]]}"></div></div>'
-        for a in agents
-    )
-    names = "".join(
-        f'<span style="flex: 1 1 0; min-width: 0; text-align: center; font-size: 12px; color: {TEXT_DIM}; white-space: nowrap; '
-        f'overflow: hidden; text-overflow: ellipsis">{esc(a["name"])}</span>'
+        bar_row(a["name"], a["width"], RISK_COLOURS[a["risk"]], f"{a['count']:,}", title=f"{a['name']} · {a['count']:,} tickets · {a['risk']} risk",
+                label_cols="72px", value_cols="48px")
         for a in agents
     )
     levels = [lvl for lvl in ("High", "Medium", "Low") if any(a["risk"] == lvl for a in agents)]
@@ -112,31 +119,37 @@ def burnout_section(agents, total_agents):
     if total_agents > len(agents):
         sub += f" · busiest {len(agents)} of {total_agents}"
     return (
-        f'<section aria-label="Agent burnout risk" style="{PANEL}; height: 100%">{panel_head("Agent burnout risk", sub)}'
-        f'<div style="display: flex; align-items: flex-end; gap: 10px; height: 220px; padding-top: 8px; border-bottom: 1px solid rgba(255,255,255,0.1)">{bars}</div>'
-        f'<div style="display: flex; gap: 10px; margin-top: -8px">{names}</div>'
-        f'{theme.legend([(f"{lvl} risk" if lvl == "High" else lvl, RISK_COLOURS[lvl]) for lvl in levels])}</section>'
+        f'<section class="it-panel" aria-label="Agent burnout risk" style="{PANEL}; height: 100%">{panel_head("Agent burnout risk", sub)}'
+        f'<div style="display: flex; flex-direction: column; justify-content: space-between; gap: 10px; flex: 1 1 auto">{bars}</div>'
+        f'{theme.legend([(f"{lvl} risk", RISK_COLOURS[lvl]) for lvl in levels])}</section>'
+    )
+
+def sla_bar(label, pct, width, over, colour):
+    note = f"{pct:.0f}% {label}" + (" · over" if over else "")
+    return (
+        f'<div style="height: 10px; border-radius: 5px; width: {width:.1f}%; background: {colour}"></div>',
+        f'<span style="font-size: 12px; line-height: 16px; color: {"#FDBA74" if over else TEXT_DIM}">{note}</span>',
     )
 
 def sla_section(rows):
-    lines = "".join(
-        f'<div title="{r["tickets"]:,} tickets" style="display: grid; grid-template-columns: 150px minmax(0, 1fr) 120px; align-items: center; gap: 16px">'
-        f'<div style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 14px; color: {TEXT}">{esc(r["name"])}</span>'
-        f'<span style="font-size: 12px; color: {TEXT_MUTED}">SLA {esc(r["sla"])}</span></div>'
-        f'<div style="position: relative; display: flex; flex-direction: column; gap: 5px; padding: 4px 0">'
-        f'<div style="height: 10px; border-radius: 5px; width: {r["actual_width"]:.1f}%; background: {BLUE}"></div>'
-        f'<div style="height: 10px; border-radius: 5px; width: {r["predicted_width"]:.1f}%; background: rgba(252,211,77,0.85)"></div>'
-        f'<div aria-hidden="true" style="position: absolute; top: -4px; bottom: -4px; left: {r["target_at"]:.1f}%; width: 2px; '
-        f'border-radius: 1px; background: {ORANGE}"></div></div>'
-        f'<span style="font-size: 12px; text-align: right; color: {"#FDBA74" if r["breach"] else TEXT_DIM}">'
-        f'{max(r["actual_pct"], r["predicted_pct"]):.0f}% · {"over SLA" if r["breach"] else "used"}</span></div>'
-        for r in rows
-    )
+    lines = ""
+    for r in rows:
+        actual, actual_note = sla_bar("actual", r["actual_pct"], r["actual_width"], r["actual_over"], BLUE)
+        predicted, predicted_note = sla_bar("predicted", r["predicted_pct"], r["predicted_width"], r["predicted_over"], PREDICTED)
+        lines += (
+            f'<div title="{r["tickets"]:,} tickets" class="it-bar-sla" style="display: grid; grid-template-columns: 100px minmax(0, 1fr) 138px; align-items: center; gap: 16px">'
+            f'<div style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 14px; color: {TEXT}">{esc(r["name"])}</span>'
+            f'<span style="font-size: 12px; color: {TEXT_MUTED}">SLA {esc(r["sla"])}</span></div>'
+            f'<div style="position: relative; display: flex; flex-direction: column; gap: 6px; padding: 4px 0">{actual}{predicted}'
+            f'<div aria-hidden="true" style="position: absolute; top: -4px; bottom: -4px; left: {r["target_at"]:.1f}%; width: 2px; '
+            f'border-radius: 1px; background: {ORANGE}"></div></div>'
+            f'<div style="display: flex; flex-direction: column; text-align: right">{actual_note}{predicted_note}</div></div>'
+        )
     return (
-        f'<section aria-label="Resolution time against SLA" style="{PANEL}; height: 100%">'
+        f'<section class="it-panel" aria-label="Resolution time against SLA" style="{PANEL}; height: 100%">'
         f'{panel_head("Resolution time against SLA", SLA_SUBTITLE)}'
         f'<div style="display: flex; flex-direction: column; gap: 16px">{lines}</div>'
-        f'{theme.legend([("Actual", BLUE), ("Predicted", "rgba(252,211,77,0.85)"), ("SLA target", ORANGE)])}</section>'
+        f'{theme.legend([("Actual", BLUE), ("Predicted", PREDICTED), ("SLA target", ORANGE)])}</section>'
     )
 
 def satisfaction_section(summary):
@@ -147,7 +160,7 @@ def satisfaction_section(summary):
         for i, r in enumerate(summary["rows"])
     )
     return (
-        f'<section aria-label="Customer satisfaction" style="{PANEL}; height: 100%">'
+        f'<section class="it-panel" aria-label="Customer satisfaction" style="{PANEL}; height: 100%">'
         f'{panel_head("Customer satisfaction", "Ratings left after tickets were closed")}'
         f'<div style="display: flex; align-items: baseline; gap: 10px"><span style="{HEADING_FONT}; font-size: 40px; font-weight: 600; '
         f'letter-spacing: -0.02em; color: {TEXT_STRONG}">{summary["average"]:.1f}</span>'
@@ -179,18 +192,11 @@ def render_dashboard():
     html(topics_section(topic_rows(topic_df)))
 
     # 3. When incidents happen, and who is carrying them
-    left, right = st.columns([1.15, 1])
-    with left:
-        html(heatmap_section(heatmap_grid(temporal_df), cluster_summaries(temporal_df)))
-    with right:
-        html(burnout_section(agent_rows(burnout_df), len(burnout_df)))
+    html(panel_row(heatmap_section(heatmap_grid(temporal_df), cluster_summaries(temporal_df)),
+                   burnout_section(agent_rows(burnout_df), len(burnout_df))))
 
     # 4. SLA and satisfaction
-    left, right = st.columns([1.15, 1])
-    with left:
-        html(sla_section(sla))
-    with right:
-        html(satisfaction_section(rating_summary(satisfaction_df)))
+    html(panel_row(sla_section(sla), satisfaction_section(rating_summary(satisfaction_df))))
 
 if __name__ == "__main__":
     st.set_page_config(page_title="Incident Dashboard", layout="wide")

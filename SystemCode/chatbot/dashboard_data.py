@@ -22,6 +22,10 @@ def priority_name(priority):
     """'3 - Moderate' -> '3 · Moderate'."""
     return re.sub(r"\s*-\s*", " · ", str(priority), count=1)
 
+def agent_name(agent):
+    """'Agent24' -> 'Agent 24'."""
+    return re.sub(r"(?<=[A-Za-z])(?=\d+$)", " ", str(agent))
+
 def hours_label(hours):
     return f"{hours:g} h"
 
@@ -34,11 +38,13 @@ def risk_level(value):
 ####################### SECTIONS #######################
 
 def topic_rows(topic_df, n=10):
-    top = topic_df.sort_values("Incident Count", ascending=False).head(n)
+    top = topic_df.sort_values("Incident Count", ascending=False, kind="stable").head(n)
     peak = top["Incident Count"].max() or 1
+    names = top["Topic Description"].map(pretty_topic)
+    repeated = set(names[names.duplicated()])  # the model can give two topics the same top words
     return [
         {
-            "name": pretty_topic(r["Topic Description"]),
+            "name": f"{name} (topic {r['Topic ID']})" if (name := pretty_topic(r["Topic Description"])) in repeated else name,
             "raw": str(r["Topic Description"]),
             "count": int(r["Incident Count"]),
             "pct": float(r["Percentage"]),
@@ -49,35 +55,39 @@ def topic_rows(topic_df, n=10):
     ]
 
 def heatmap_grid(temporal_df, buckets=12):
-    """Incident counts by weekday (rows, Mon first) and time of day (2-hour columns)."""
+    """Incident counts by weekday (rows, Mon first) and time of day (2-hour columns).
+
+    `level` runs from 0 for the quietest slot to 1 for the busiest. Measured from zero instead,
+    evenly spread data comes out as one flat colour. heatmap_range() gives the ends for the legend.
+    """
     size = 24 // buckets
     counts = (
         pd.crosstab(temporal_df["Weekday"], temporal_df["Hour"] // size)
         .reindex(index=range(7), columns=range(buckets), fill_value=0)
     )
-    peak = counts.values.max() or 1
+    low, high = counts.values.min(), counts.values.max()
+    spread = (high - low) or 1
     return [
-        {"day": DAYS[d], "cells": [{"count": int(c), "level": c / peak, "start": b * size} for b, c in enumerate(counts.loc[d])]}
+        {"day": DAYS[d], "cells": [{"count": int(c), "level": (c - low) / spread, "start": b * size} for b, c in enumerate(counts.loc[d])]}
         for d in range(7)
     ]
+
+def heatmap_range(grid):
+    counts = [c["count"] for r in grid for c in r["cells"]]
+    return min(counts), max(counts)
 
 def cluster_summaries(temporal_df):
     total = len(temporal_df) or 1
     rows = []
     for label, group in temporal_df.groupby("Temporal Cluster Label"):
-        rows.append({
-            "name": str(label),
-            "share": len(group) / total * 100,
-            "peak_hour": int(group["Hour"].mode().iloc[0]),
-            "peak_day": DAYS[int(group["Weekday"].mode().iloc[0]) % 7],
-        })
+        rows.append({"name": str(label), "share": len(group) / total * 100, "count": len(group)})
     return sorted(rows, key=lambda r: -r["share"])
 
 def agent_rows(burnout_df, n=12):
-    top = burnout_df.sort_values("Ticket Count", ascending=False).head(n)
+    top = burnout_df.sort_values("Ticket Count", ascending=False, kind="stable").head(n)
     peak = top["Ticket Count"].max() or 1
     return [
-        {"name": str(r["Agent"]), "count": int(r["Ticket Count"]), "height": r["Ticket Count"] / peak, "risk": risk_level(r["Burnout Risk"])}
+        {"name": agent_name(r["Agent"]), "count": int(r["Ticket Count"]), "width": r["Ticket Count"] / peak * 100, "risk": risk_level(r["Burnout Risk"])}
         for _, r in top.iterrows()
     ]
 
@@ -99,7 +109,8 @@ def sla_rows(resolution_df):
             "actual_pct": actual_pct,
             "predicted_pct": predicted_pct,
             "tickets": int(g["tickets"]),
-            "breach": predicted_pct > 100 or actual_pct > 100,
+            "actual_over": actual_pct > 100,
+            "predicted_over": predicted_pct > 100,
         })
     # Leave headroom past the SLA line so an overrun still shows; 140% keeps the line at 5/7 of the track.
     scale = max(140, math.ceil(max([r["actual_pct"] for r in rows] + [r["predicted_pct"] for r in rows] + [0]) / 10) * 10)
@@ -130,9 +141,9 @@ def kpi_tiles(topic_df, resolution_df, burnout_df, sla):
     high = [a["name"] for a in agents if a["risk"] == "High"]
 
     if worst and worst["predicted_pct"] > 100:
-        worst_note = f"{worst['name'].split(' · ')[-1]} tickets run {worst['predicted_pct'] - 100:.0f}% over"
+        worst_note = f"{worst['name'].split(' · ')[-1]} tickets predicted {worst['predicted_pct'] - 100:.0f}% over target"
     elif worst:
-        worst_note = f"Tightest: {worst['name'].split(' · ')[-1]} at {worst['predicted_pct']:.0f}% of SLA"
+        worst_note = f"Tightest: {worst['name'].split(' · ')[-1]}, predicted at {worst['predicted_pct']:.0f}% of target"
     else:
         worst_note = ""
 

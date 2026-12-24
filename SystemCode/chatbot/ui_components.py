@@ -40,13 +40,6 @@ def reset_conversation():
         st.session_state[k] = list(v) if isinstance(v, list) else v
     st.session_state.session_id = uuid.uuid4().hex[:4].upper()
 
-def keyed_container(key, **kwargs):
-    """st.container with a CSS hook. Older Streamlit has no `key`, so fall back quietly."""
-    try:
-        return st.container(key=key, **kwargs)
-    except TypeError:
-        return st.container(**kwargs)
-
 ####################### STYLING #######################
 
 def inject_chatbot_css(view="Chatbot"):
@@ -69,7 +62,7 @@ def render_sidebar():
             ("nav_chat", theme.ICON_CHAT, "Assistant", "Chatbot"),
             ("nav_dash", theme.ICON_CHART, "Dashboard", "Dashboard"),
         ):
-            with keyed_container(key):
+            with st.container(key=key):
                 st.markdown(theme.nav_item(icon, label, st.session_state.view == view), unsafe_allow_html=True)
                 if st.button(label, key=f"{key}_btn") and st.session_state.view != view:
                     st.session_state.view = view
@@ -90,24 +83,20 @@ SCREEN_TITLES = {
 
 def render_header():
     title = SCREEN_TITLES.get(st.session_state.screen, SCREEN_TITLES["welcome"])
-    left, right = st.columns([3, 2])
-    with left:
+    with st.container(key="chat_header", horizontal=True, vertical_alignment="center"):
         st.markdown(theme.page_header("Service assistant", title), unsafe_allow_html=True)
-    with right:
-        chip, button = st.columns([1, 1.5])
-        chip.markdown(
-            f'<div style="padding-top: 8px; text-align: right">{theme.session_chip(st.session_state.session_id)}</div>',
-            unsafe_allow_html=True,
-        )
-        if button.button("+ New conversation", key="new_conversation"):
+        st.markdown(theme.session_chip(st.session_state.session_id), unsafe_allow_html=True, width="content")
+        if st.button("New conversation", key="new_conversation", icon=":material/add:"):
             reset_conversation()
             st.rerun()
-    st.markdown(f'<div style="border-bottom: {theme.DIVIDER}; margin: 4px 0 24px"></div>', unsafe_allow_html=True)
+    st.markdown(f'<div style="border-bottom: {theme.DIVIDER}; margin-bottom: 8px"></div>', unsafe_allow_html=True)
 
 ####################### MESSAGES #######################
 
 def bot_say(message, card=None, delay=0.03):
     """Stream a bot bubble word by word, then settle it with its card (if any)."""
+    # Save first: if the user clicks something mid-sentence, the rerun still has the whole message.
+    st.session_state.messages.append({"role": "assistant", "content": message, "card": card})
     extra = theme.render_card(card)
     placeholder = st.empty()
     shown = ""
@@ -116,11 +105,10 @@ def bot_say(message, card=None, delay=0.03):
         placeholder.markdown(theme.bot_message(shown + "▌"), unsafe_allow_html=True)
         time.sleep(delay)
     placeholder.markdown(theme.bot_message(message, extra), unsafe_allow_html=True)
-    st.session_state.messages.append({"role": "assistant", "content": message, "card": card})
 
 def user_say(message, mono=False):
-    st.markdown(theme.user_message(message, mono), unsafe_allow_html=True)
     st.session_state.messages.append({"role": "user", "content": message, "mono": mono})
+    st.markdown(theme.user_message(message, mono), unsafe_allow_html=True)
 
 def display_chat_history():
     if st.session_state.screen == "welcome" and len(st.session_state.messages) <= 1:
@@ -142,46 +130,44 @@ def render_choice_tiles(on_pick):
         ("choice_submit", "Submit an Issue", "Submit an issue",
          "Describe the problem. We'll suggest fixes before raising a ticket.", theme.ICON_WRITE),
     )
-    with keyed_container("chat_actions_welcome"):
+    with st.container(key="chat_actions_welcome"):
         cols = st.columns(2)
         for col, (key, choice, title, desc, icon) in zip(cols, tiles):
-            with col, keyed_container(key):
+            with col, st.container(key=key):
                 st.markdown(theme.choice_tile(title, desc, icon), unsafe_allow_html=True)
                 if st.button(title, key=f"{key}_btn"):
                     on_pick(choice)
         st.markdown(
-            f'<p style="margin: 4px 0 0; font-size: 13px; color: {theme.TEXT_MUTED}">'
-            f"Most issues are fixed by a suggestion without waiting for an agent.</p>",
+            f'<p style="margin: 0; font-size: 13px; color: {theme.TEXT_MUTED}">'
+            f"You'll see suggested fixes first. If none of them work, we'll raise a ticket for you.</p>",
             unsafe_allow_html=True,
         )
 
 def render_again_chips(on_pick):
-    with keyed_container("chat_actions_again"):
-        a, b, _ = st.columns([1.2, 1.1, 2])
-        if a.button("Check ticket status", key="again_status"):
+    with st.container(key="chat_actions_again", horizontal=True):
+        if st.button("Check ticket status", key="again_status"):
             on_pick("Check Ticket Status")
-        if b.button("Submit an issue", key="again_submit"):
+        if st.button("Submit an issue", key="again_submit"):
             on_pick("Submit an Issue")
 
 ####################### INPUT #######################
 
 def should_disable_chat_input():
-    return (
-        (st.session_state.step in [0, 4] and st.session_state.buttons_shown)
-        or (st.session_state.step == 3 and st.session_state.resolution_buttons_shown)
-        or st.session_state.step == 6
-    )
+    # These steps are answered with buttons; anything typed here would be ignored.
+    return st.session_state.step in (0, 3, 4, 6, 9)
 
 def get_chat_placeholder():
     step = st.session_state.step
-    if step == 10:
-        return "Type your feedback here..."
-    if step == 0:
-        return "Pick an option above to begin"
+    if step in (0, 4):
+        return "Pick an option above to continue"
+    if step in (1, 2):
+        return "Ticket ID, e.g. INC2225143" if st.session_state.user_choice == "Check Ticket Status" else "Describe what's going wrong..."
     if step == 3:
         return "Answer the question above to continue"
-    if step == 6:
-        return "Choose the options above to continue"
     if step == 5:
         return "Your work email"
+    if step in (6, 9):
+        return "Choose the options above to continue"
+    if step == 10:
+        return "Type your feedback here..."
     return "Type your message..."

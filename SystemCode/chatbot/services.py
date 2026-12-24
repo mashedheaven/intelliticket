@@ -1,56 +1,42 @@
+from urllib.parse import quote
 import requests
 
 API_URL = "http://127.0.0.1:8000"
+TIMEOUT = 30  # seconds; classification runs a BERT model on the CPU
+
+def _call(method, path, **kwargs):
+    """(True, json) on success, (False, status code) if the API said no, (False, None) if it couldn't be reached."""
+    try:
+        response = requests.request(method, f"{API_URL}{path}", timeout=TIMEOUT, **kwargs)
+        if response.status_code == 200:
+            return True, response.json()
+        return False, response.status_code
+    except (requests.RequestException, ValueError):
+        return False, None
 
 def get_employee_name_by_email(email):
-    try:
-        response = requests.get(f"{API_URL}/employees")
-        if response.status_code == 200:
-            employees = response.json()
-            for employee in employees:
-                if employee.get("email").lower() == email.lower():
-                    return employee.get("name")
-            return None
-        return None
-    except Exception:
-        return None
+    success, employees = _call("GET", "/employees/", params={"email": email})
+    if success:
+        for employee in employees:
+            if (employee.get("email") or "").lower() == email.lower():
+                return employee.get("name")
+    return None
 
 def check_ticket_status(ticket_id):
-    try:
-        response = requests.get(f"{API_URL}/incidents/{ticket_id}")
-        if response.status_code == 200:
-            return True, response.json()
-        return False, None
-    except Exception as e:
-        return False, str(e)
+    # The ID is free text, so keep things like "?" or ".." from reaching a different endpoint.
+    if not ticket_id.strip("."):
+        return False, 404
+    success, data = _call("GET", f"/incidents/{quote(ticket_id, safe='')}")
+    if success and not (isinstance(data, dict) and data.get("number")):
+        return False, 404
+    return success, data
 
 def get_issue_resolution(description):
-    try:
-        response = requests.post(f"{API_URL}/classifier/getCategorySubCategoryResolution", json={"description": description})
-        if response.status_code == 200:
-            return True, response.json()
-        return False, None
-    except Exception as e:
-        return False, str(e)
+    return _call("POST", "/classifier/getCategorySubCategoryResolution", json={"description": description})
 
 def create_resolved_ticket():
-    try:
-        payload = {
-            "state": "Resolved",
-            "short_description": "Invalid Incident"
-        }
-        response = requests.post(f"{API_URL}/incidents", json=payload)
-        if response.status_code == 200:
-            return True, response.json().get("number")
-        return False, None
-    except Exception as e:
-        return False, str(e)
+    success, data = _call("POST", "/incidents/", json={"state": "Resolved", "short_description": "Invalid Incident"})
+    return success, data.get("number") if success else data
 
 def assign_and_create_ticket(payload):
-    try:
-        response = requests.post(f"{API_URL}/classifier/assign-and-create-ticket", json=payload)
-        if response.status_code == 200:
-            return True, response.json()
-        return False, None
-    except Exception as e:
-        return False, str(e)
+    return _call("POST", "/classifier/assign-and-create-ticket", json=payload)
