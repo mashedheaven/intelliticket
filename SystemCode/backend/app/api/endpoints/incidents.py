@@ -1,11 +1,11 @@
 from fastapi import APIRouter, Depends, HTTPException, Query
-from sqlalchemy import Integer, cast, func
 from sqlalchemy.orm import Session
 from typing import List, Optional
 from app.database import get_db
 from app.models.incident import Incident
 from app.models.employee import Employee
 from app.schemas.incident import IncidentCreate, IncidentUpdate, IncidentResponse
+from app.utils.incident_utils import next_incident_number
 from datetime import datetime, timedelta
 
 router = APIRouter()
@@ -103,13 +103,7 @@ def create_incident(incident: IncidentCreate, db: Session = Depends(get_db)):
 
     # --- NEW: Generate next incident number if not provided ---
     if not incident.number or incident.number.strip() == "":
-        max_number = (
-            db.query(func.max(cast(func.substr(Incident.number, 4), Integer)))
-            .filter(Incident.number.like("INC%"))
-            .scalar()
-        )
-        next_number = (max_number or 0) + 1
-        incident_number = f"INC{str(next_number).zfill(7)}"
+        incident_number = next_incident_number(db)
     else:
         incident_number = incident.number
 

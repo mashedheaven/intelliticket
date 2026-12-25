@@ -1,7 +1,26 @@
 # app/utils/incident_utils.py
 from datetime import datetime, timedelta
+from sqlalchemy import Integer, cast, func, select
 from sqlalchemy.orm import Session
 from app.models.incident import Incident
+
+# Any fixed number works, as long as everything that hands out ticket numbers uses this one
+TICKET_NUMBER_LOCK = 1001
+
+def next_incident_number(db: Session):
+    """
+    Return the next free ticket number, such as INC2225144.
+
+    Takes a database lock that lasts until the caller commits or rolls back. Tickets created
+    at the same moment wait their turn, instead of all reading the same highest number.
+    """
+    db.execute(select(func.pg_advisory_xact_lock(TICKET_NUMBER_LOCK)))
+    max_number = (
+        db.query(func.max(cast(func.substr(Incident.number, 4), Integer)))
+        .filter(Incident.number.like("INC%"))
+        .scalar()
+    )
+    return f"INC{str((max_number or 0) + 1).zfill(7)}"
 
 def get_average_resolution_time(db: Session, days: int = 30):
     """
