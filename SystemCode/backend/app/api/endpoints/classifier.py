@@ -1,35 +1,29 @@
-from fastapi import APIRouter, HTTPException, Body, Depends
-from typing import Dict, List, Any, Optional
-from pydantic import BaseModel, EmailStr
+from fastapi import APIRouter, HTTPException, Depends
+from typing import List, Optional
+from pydantic import BaseModel, EmailStr, Field
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 from datetime import datetime
-import sys
-import os
+from threading import Lock
 import logging
+
+from app.database import get_db
+from app.models.incident import Incident
+from app.models.employee import Employee
+from app.schemas.incident import IncidentCreate, IncidentResponse
+from app.utils.incident_utils import FINISHED_STATES, next_incident_number
+from classifier.prediction_utils import get_category_subcategory_resolutions
+from classifier.ticket_assignment import BANDS, assign_agent_to_ticket
 
 # Configure logging (this can be placed at the top of your main app as well)
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
-
-# Add the classifier directory to the path
-# Adjust this path based on your actual project structure
-sys.path.append(os.path.join(os.path.dirname(__file__), '../../classifier'))
-
-# Import the classifier function
-try:
-    from classifier.prediction_utils import get_category_subcategory_resolutions
-except ImportError as e:
-    # Handle import error for better debugging
-    print(f"Error importing classifier module: {e}")
-    raise ImportError("Failed to import classifier module. Check the path and module name.")
-
 # Only one router instance should be used for all endpoints
 router = APIRouter()
 
-# Tickets in these states no longer count towards an agent's workload
-FINISHED_STATES = ["Closed", "Resolved", "Cancelled"]
+# The model works on one description at a time
+model_lock = Lock()
 
 # Define request and response models
 class ClassificationRequest(BaseModel):
@@ -41,7 +35,7 @@ class ClassificationResponse(BaseModel):
     resolutions: List[str]
 
 @router.post("/getCategorySubCategoryResolution", response_model=ClassificationResponse)
-async def classify_issue(request: ClassificationRequest):
+def classify_issue(request: ClassificationRequest):
     """
     Classifies user issue and returns category, subcategory, and possible resolutions.
     
@@ -60,7 +54,8 @@ async def classify_issue(request: ClassificationRequest):
         issue_description = request.description
         
         # Call the classifier function
-        classification_result = get_category_subcategory_resolutions(issue_description)
+        with model_lock:
+            classification_result = get_category_subcategory_resolutions(issue_description)
         
         # Return the classification result
         return classification_result
@@ -76,27 +71,37 @@ async def classify_issue(request: ClassificationRequest):
         )
 
 
-from app.database import get_db
-from app.models.incident import Incident
-from app.models.employee import Employee
-from app.schemas.incident import IncidentCreate, IncidentResponse
-from app.utils.incident_utils import next_incident_number
-from classifier.ticket_assignment import assign_agent_to_ticket
-
-
 class TicketAssignmentRequest(BaseModel):
     text: str
     label: Optional[str] = None
     sublabel: Optional[str] = None  # subcategory input
     Action: Optional[str] = None
     user_email: EmailStr
-    impact: str
-    urgency: str
-    severity: str
-    state: Optional[str] = "Pending"  # allow state as input, default "Pending"
+    # The limits are the sizes of the database columns
+    impact: str = Field(max_length=100)
+    urgency: str = Field(max_length=20)
+    severity: str = Field(max_length=20)
+    state: Optional[str] = Field("Pending", max_length=20)  # allow state as input, default "Pending"
 
 class IncidentResponseWithSubCategory(IncidentResponse):
     classified_sub_category: Optional[str] = None  # Ensure it's in the response
+
+def read_staff(db: Session):
+    """
+    Everyone in the employee table, in the form the assignment rules work with.
+    """
+    staff = []
+    for person in db.query(Employee).order_by(Employee.employee_id):
+        band, department = person.band, person.department
+        if person.designation in BANDS:
+            # Many supplied records have the department in the band column and the band in the designation column
+            band, department = person.designation, person.band
+        staff.append({"Employee ID": person.employee_id, "Name": person.name, "Email": person.email,
+                      "Band": band, "Department": department, "Status": person.status})
+    return staff
+
+def find_employee(db: Session, email: str):
+    return db.query(Employee).filter(func.lower(Employee.email) == email.lower()).first()
 
 @router.post("/assign-and-create-ticket", response_model=IncidentResponseWithSubCategory)
 def assign_and_create_ticket(
@@ -106,7 +111,11 @@ def assign_and_create_ticket(
     """
     Integrate decision engine: assign agent and create ticket in one call.
     """
-    # 1. Call the decision engine, telling it how busy each agent is
+    # 1. Take the ticket number first. Its lock makes simultaneous tickets wait for each other,
+    #    so they don't all go to the agent who had the fewest open tickets a moment ago.
+    number = next_incident_number(db)
+
+    # 2. Call the decision engine, telling it who works here and how busy each agent is
     assignee = func.lower(Incident.assigned_to_email)
     open_tickets = dict(
         db.query(assignee, func.count())
@@ -114,36 +123,40 @@ def assign_and_create_ticket(
         .group_by(assignee)
         .all()
     )
-    assignment = assign_agent_to_ticket(ticket.dict(), open_tickets=open_tickets)
+    assignment = assign_agent_to_ticket(ticket.dict(), open_tickets=open_tickets, staff=read_staff(db))
     if not assignment or not assignment.get("assigned_to"):
         raise HTTPException(status_code=500, detail="Decision engine did not return an assigned agent.")
 
-    # 2. Lookup agent name in employees table
-    agent_email = assignment["assigned_to"]
-    agent = db.query(Employee).filter(Employee.email == agent_email).first()
-    agent_name = agent.name if agent else None
+    # 3. Look up the agent and the requester in the employee table
+    agent = find_employee(db, assignment["assigned_to"])
+    requester = find_employee(db, ticket.user_email)
 
-    # 3. Prepare incident creation data, using sublabel as subcategory and state from input
+    # 4. Prepare incident creation data, using sublabel as subcategory and state from input
+    now = datetime.now()
     incident_data = IncidentCreate(
-        number=next_incident_number(db),
+        number=number,
+        created_at=now,
+        updated_at=now,
         short_description=ticket.text[:100],
         description=ticket.text,
         state=ticket.state or "Pending",  # Use state from input, default to Pending
-        priority=assignment.get("priority", "Medium"),
+        priority=assignment.get("priority") or "Medium",
         classified_category=assignment.get("label"),
         classified_sub_category=ticket.sublabel,  # Use sublabel from input
         resolution_notes=assignment.get("Action"),
+        requester_employee_id=requester.employee_id if requester else None,
+        requester_name=requester.name if requester else None,
         requester_email=ticket.user_email,
+        requester_phone=requester.phone if requester else None,
         impact=ticket.impact,
         urgency=ticket.urgency,
         severity=ticket.severity,
-        assigned_to_email=agent_email,
-        assigned_to_name=agent_name
+        assigned_to_employee_id=agent.employee_id if agent else None,
+        assigned_to_name=agent.name if agent else None,
+        assigned_to_email=assignment["assigned_to"],
     )
 
-    # IncidentCreate has no date fields and drops them without a word, so set them here
-    now = datetime.now()
-    db_incident = Incident(**incident_data.dict(), created_at=now, updated_at=now)
+    db_incident = Incident(**incident_data.dict())
     db.add(db_incident)
     db.commit()
     db.refresh(db_incident)
