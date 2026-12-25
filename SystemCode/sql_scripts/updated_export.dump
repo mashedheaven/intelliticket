@@ -8,7 +8,6 @@
 SET statement_timeout = 0;
 SET lock_timeout = 0;
 SET idle_in_transaction_session_timeout = 0;
-SET transaction_timeout = 0;
 SET client_encoding = 'UTF8';
 SET standard_conforming_strings = on;
 SELECT pg_catalog.set_config('search_path', '', false);
@@ -915,41 +914,56 @@ COPY public.employee (id, employee_id, name, email, phone, band, department, des
 84	E057	Executive 7	executive7@gmail.com	503711546	E3	Helpdesk	Helpdesk Engineer	david.turner@Company1.com	2022-02-20	Active	2025-04-18 13:02:00	2025-05-01 07:18:00
 85	E058	Executive 8	executive8@gmail.com	503711546	M1	Helpdesk	Helpdesk Engineer	david.turner@Company1.com	2022-02-21	Active	2025-04-19 13:02:00	2025-05-02 07:18:00
 86	E059	Executive 9	executive9@gmail.com	503711546	M1	Helpdesk	Helpdesk Engineer	david.turner@Company1.com	2022-02-22	Active	2025-04-20 13:02:00	2025-05-03 07:18:00
-87	E011	Lisa Chaney	lisa.chaney@Company1.com	223-535-4675x3878	Finance	Finance Manager	M1	NaN	2025-02-28	Active	2025-01-18 17:51:00	2025-09-04 01:35:00
-88	E012	Cody Burke	cody.burke@Company1.com	883.826.6757x553	Finance	Senior Financial Analyst	E3	lisa.chaney@Company1.com	2020-12-27	Active	2025-08-03 14:36:00	2025-12-04 10:56:00
-89	E013	Amy Young	amy.young@Company1.com	475-231-8723x0288	Finance	Senior Financial Analyst	E3	lisa.chaney@Company1.com	2022-02-19	Active	2025-03-29 17:50:00	2025-04-14 03:26:00
-90	E014	David Turner	david.turner@Company1.com	(277)185-6173x59747	Finance	Financial Analyst	E2	lisa.chaney@Company1.com	2021-10-22	Active	2025-01-13 13:14:00	2025-11-04 19:04:00
-91	E015	Heidi Sims	heidi.sims@Company1.com	(465)867-1226x1587	Finance	Financial Analyst	E2	cody.burke@Company1.com	2023-05-19	Active	2025-01-28 07:19:00	2025-12-04 10:16:00
-92	E016	Brittany Gonzales	brittany.gonzales@Company1.com	970-858-7864x907	Finance	Financial Analyst	E2	amy.young@Company1.com	2023-08-02	Active	2025-03-16 18:31:00	2025-04-20 08:58:00
-93	E017	Laura Jones	laura.jones@Company1.com	965.276.2876x59474	Finance	Finance Assistant	E1	brittany.gonzales@Company1.com	2023-07-12	Active	2025-03-27 16:47:00	2025-03-04 19:43:00
-94	E018	Jennifer Pollard	jennifer.pollard@Company1.com	841-881-8427	Finance	Finance Assistant	E1	heidi.sims@Company1.com	2022-01-15	Active	2025-11-02 23:54:00	2025-04-15 05:49:00
-95	E019	Pamela Anthony	pamela.anthony@Company1.com	5339170185	Finance	Finance Assistant	E1	brittany.gonzales@Company1.com	2023-11-10	Active	2025-03-18 06:10:00	2025-04-20 07:49:00
-96	E020	Thomas Lewis	thomas.lewis@Company1.com	503711546	Finance	Finance Assistant	E1	david.turner@Company1.com	2022-02-13	Active	2025-11-04 13:02:00	2025-04-24 07:18:00
-97	E021	Christina Allen	christina.allen@Company1.com	723.146.7296x24644	IT	IT Manager	M1	NaN	2025-05-03	Active	2025-03-31 12:43:00	2025-04-15 23:26:00
-98	E022	Timothy Anthony	timothy.anthony@Company1.com	-5814	IT	Lead Developer	E3	christina.allen@Company1.com	2024-04-29	Active	2025-01-16 09:06:00	2025-12-04 21:21:00
-99	E023	Nicole Norman	nicole.norman@Company1.com	001-298-592-8296	IT	Lead Developer	E3	christina.allen@Company1.com	2023-12-07	Active	2025-02-26 23:59:00	2025-04-19 02:29:00
-100	E024	Lacey Liu	lacey.liu@Company1.com	560.787.4764	IT	Software Developer	E2	nicole.norman@Company1.com	2022-12-10	Active	2025-01-28 22:12:00	2025-04-13 09:27:00
-101	E025	Elizabeth Mayer	elizabeth.mayer@Company1.com	001-042-285-9279	IT	Software Developer	E2	timothy.anthony@Company1.com	2023-01-31	Active	2025-01-14 04:58:00	2025-04-23 16:09:00
-102	E026	Scott Villanueva	scott.villanueva@Company1.com	(018)919-8799	IT	Software Developer	E2	nicole.norman@Company1.com	2024-01-20	Active	2025-01-29 22:58:00	2025-04-13 20:53:00
-103	E027	Theresa Durham	theresa.durham@Company1.com	(035)776-1677x766	IT	IT Support Specialist	E1	scott.villanueva@Company1.com	2020-05-27	Active	2025-10-03 00:41:00	2025-01-04 21:25:00
-104	E028	Alice Bond	alice.bond@Company1.com	+1-188-325-7471x556	IT	IT Support Specialist	E1	nicole.norman@Company1.com	2022-01-09	Active	2025-02-15 19:19:00	2025-04-23 23:55:00
-105	E029	Michelle Bradford	michelle.bradford@Company1.com	743.080.2432	IT	IT Support Specialist	E1	timothy.anthony@Company1.com	2024-11-19	Active	2025-02-14 16:20:00	2025-04-14 05:35:00
-106	E032	Lisa Peterson	lisa.peterson@Company1.com	(198)407-9684x3857	Marketing	Senior Marketing Analyst	E3	monica.patrick@Company1.com	2021-05-13	Active	2025-04-24 02:47:00	2025-04-04 16:23:00
-107	E034	Alicia Braun	alicia.braun@Company1.com	+1-089-662-0111x476	Marketing	Marketing Specialist	E2	richard.herrera@Company1.com	2024-12-11	Active	2025-03-29 12:29:00	2025-04-13 18:48:00
-108	E035	Andrew Moreno	andrew.moreno@Company1.com	500.491.6747x1099	Marketing	Marketing Specialist	E2	richard.herrera@Company1.com	2020-10-26	Active	2025-02-14 04:46:00	2025-08-04 04:09:00
-109	E036	Chad Vasquez	chad.vasquez@Company1.com	066-457-1205x45841	Marketing	Marketing Specialist	E2	richard.herrera@Company1.com	2021-05-25	Active	2025-02-21 15:31:00	2025-09-04 14:11:00
-110	E037	Kathleen Briggs	kathleen.briggs@Company1.com	468.759.3961x85170	Marketing	Marketing Assistant	E1	andrew.moreno@Company1.com	2023-07-14	Active	2025-02-01 18:00:00	2025-06-04 01:45:00
-111	E038	Matthew Mays	matthew.mays@Company1.com	(731)472-3741	Marketing	Marketing Assistant	E1	alicia.braun@Company1.com	2025-02-23	Active	2025-02-28 20:21:00	2025-04-23 23:32:00
-112	E040	Andrea Howard	andrea.howard@Company1.com	001-162-440-5396x802	Marketing	Marketing Assistant	E1	andrew.moreno@Company1.com	2022-08-03	Active	2025-06-01 02:15:00	2025-02-04 18:39:00
-113	E041	James Miller	james.miller@Company1.com	962-895-8180x95268	Sales	Sales Manager	M1	NaN	2021-04-24	Active	2025-04-18 13:33:00	2025-04-22 17:16:00
-114	E042	Catherine Johnson	catherine.johnson@Company1.com	-3252	Sales	Senior Sales Executive	E3	james.miller@Company1.com	2025-03-01	Active	2025-02-28 04:06:00	2025-04-23 05:36:00
-115	E043	Thomas Walsh	thomas.walsh@Company1.com	372-448-0402x6579	Sales	Senior Sales Executive	E3	james.miller@Company1.com	2021-03-26	Active	2025-06-02 19:16:00	2025-03-04 14:34:00
-116	E044	Eduardo Hardy	eduardo.hardy@Company1.com	562.418.3701x3665	Sales	Sales Executive	E2	catherine.johnson@Company1.com	2023-11-23	Active	2025-01-19 05:57:00	2025-03-04 19:23:00
-117	E045	Adriana Johnston	adriana.johnston@Company1.com	001-980-556-0086	Sales	Sales Executive	E2	thomas.walsh@Company1.com	2020-07-28	Active	2025-02-16 17:13:00	2025-04-14 11:35:00
-118	E046	Matthew Peters	matthew.peters@Company1.com	356-056-6180	Sales	Sales Executive	E2	james.miller@Company1.com	2020-02-06	Active	2025-03-23 11:51:00	2025-06-04 04:26:00
-119	E047	Lori Gillespie	lori.gillespie@Company1.com	+1-666-352-7692x3434	Sales	Sales Associate	E1	james.miller@Company1.com	2021-02-23	Active	2025-11-02 15:51:00	2025-04-24 20:44:00
-120	E048	Sharon Esparza	sharon.esparza@Company1.com	6650272666	Sales	Sales Associate	E1	eduardo.hardy@Company1.com	2024-09-30	Active	2025-03-26 21:48:00	2025-07-04 12:37:00
-121	E049	Julie Cook	julie.cook@Company1.com	(826)274-5450x976	Sales	Sales Associate	E1	catherine.johnson@Company1.com	2020-05-17	Active	2025-01-02 22:15:00	2025-02-04 18:45:00
+87	E011	Lisa Chaney	lisa.chaney@Company1.com	223-535-4675x3878	M1	Finance	Finance Manager	\N	2025-02-28	Active	2025-01-18 17:51:00	2025-09-04 01:35:00
+88	E012	Cody Burke	cody.burke@Company1.com	883.826.6757x553	E3	Finance	Senior Financial Analyst	lisa.chaney@Company1.com	2020-12-27	Active	2025-08-03 14:36:00	2025-12-04 10:56:00
+89	E013	Amy Young	amy.young@Company1.com	475-231-8723x0288	E3	Finance	Senior Financial Analyst	lisa.chaney@Company1.com	2022-02-19	Active	2025-03-29 17:50:00	2025-04-14 03:26:00
+90	E014	David Turner	david.turner@Company1.com	(277)185-6173x59747	E2	Finance	Financial Analyst	lisa.chaney@Company1.com	2021-10-22	Active	2025-01-13 13:14:00	2025-11-04 19:04:00
+91	E015	Heidi Sims	heidi.sims@Company1.com	(465)867-1226x1587	E2	Finance	Financial Analyst	cody.burke@Company1.com	2023-05-19	Active	2025-01-28 07:19:00	2025-12-04 10:16:00
+92	E016	Brittany Gonzales	brittany.gonzales@Company1.com	970-858-7864x907	E2	Finance	Financial Analyst	amy.young@Company1.com	2023-08-02	Active	2025-03-16 18:31:00	2025-04-20 08:58:00
+93	E017	Laura Jones	laura.jones@Company1.com	965.276.2876x59474	E1	Finance	Finance Assistant	brittany.gonzales@Company1.com	2023-07-12	Active	2025-03-27 16:47:00	2025-03-04 19:43:00
+94	E018	Jennifer Pollard	jennifer.pollard@Company1.com	841-881-8427	E1	Finance	Finance Assistant	heidi.sims@Company1.com	2022-01-15	Active	2025-11-02 23:54:00	2025-04-15 05:49:00
+95	E019	Pamela Anthony	pamela.anthony@Company1.com	5339170185	E1	Finance	Finance Assistant	brittany.gonzales@Company1.com	2023-11-10	Active	2025-03-18 06:10:00	2025-04-20 07:49:00
+96	E020	Thomas Lewis	thomas.lewis@Company1.com	503711546	E1	Finance	Finance Assistant	david.turner@Company1.com	2022-02-13	Active	2025-11-04 13:02:00	2025-04-24 07:18:00
+97	E021	Christina Allen	christina.allen@Company1.com	723.146.7296x24644	M1	IT	IT Manager	\N	2025-05-03	Active	2025-03-31 12:43:00	2025-04-15 23:26:00
+98	E022	Timothy Anthony	timothy.anthony@Company1.com	-5814	E3	IT	Lead Developer	christina.allen@Company1.com	2024-04-29	Active	2025-01-16 09:06:00	2025-12-04 21:21:00
+99	E023	Nicole Norman	nicole.norman@Company1.com	001-298-592-8296	E3	IT	Lead Developer	christina.allen@Company1.com	2023-12-07	Active	2025-02-26 23:59:00	2025-04-19 02:29:00
+100	E024	Lacey Liu	lacey.liu@Company1.com	560.787.4764	E2	IT	Software Developer	nicole.norman@Company1.com	2022-12-10	Active	2025-01-28 22:12:00	2025-04-13 09:27:00
+101	E025	Elizabeth Mayer	elizabeth.mayer@Company1.com	001-042-285-9279	E2	IT	Software Developer	timothy.anthony@Company1.com	2023-01-31	Active	2025-01-14 04:58:00	2025-04-23 16:09:00
+102	E026	Scott Villanueva	scott.villanueva@Company1.com	(018)919-8799	E2	IT	Software Developer	nicole.norman@Company1.com	2024-01-20	Active	2025-01-29 22:58:00	2025-04-13 20:53:00
+103	E027	Theresa Durham	theresa.durham@Company1.com	(035)776-1677x766	E1	IT	IT Support Specialist	scott.villanueva@Company1.com	2020-05-27	Active	2025-10-03 00:41:00	2025-01-04 21:25:00
+104	E028	Alice Bond	alice.bond@Company1.com	+1-188-325-7471x556	E1	IT	IT Support Specialist	nicole.norman@Company1.com	2022-01-09	Active	2025-02-15 19:19:00	2025-04-23 23:55:00
+105	E029	Michelle Bradford	michelle.bradford@Company1.com	743.080.2432	E1	IT	IT Support Specialist	timothy.anthony@Company1.com	2024-11-19	Active	2025-02-14 16:20:00	2025-04-14 05:35:00
+106	E032	Lisa Peterson	lisa.peterson@Company1.com	(198)407-9684x3857	E3	Marketing	Senior Marketing Analyst	monica.patrick@Company1.com	2021-05-13	Active	2025-04-24 02:47:00	2025-04-04 16:23:00
+107	E034	Alicia Braun	alicia.braun@Company1.com	+1-089-662-0111x476	E2	Marketing	Marketing Specialist	richard.herrera@Company1.com	2024-12-11	Active	2025-03-29 12:29:00	2025-04-13 18:48:00
+108	E035	Andrew Moreno	andrew.moreno@Company1.com	500.491.6747x1099	E2	Marketing	Marketing Specialist	richard.herrera@Company1.com	2020-10-26	Active	2025-02-14 04:46:00	2025-08-04 04:09:00
+109	E036	Chad Vasquez	chad.vasquez@Company1.com	066-457-1205x45841	E2	Marketing	Marketing Specialist	richard.herrera@Company1.com	2021-05-25	Active	2025-02-21 15:31:00	2025-09-04 14:11:00
+110	E037	Kathleen Briggs	kathleen.briggs@Company1.com	468.759.3961x85170	E1	Marketing	Marketing Assistant	andrew.moreno@Company1.com	2023-07-14	Active	2025-02-01 18:00:00	2025-06-04 01:45:00
+111	E038	Matthew Mays	matthew.mays@Company1.com	(731)472-3741	E1	Marketing	Marketing Assistant	alicia.braun@Company1.com	2025-02-23	Active	2025-02-28 20:21:00	2025-04-23 23:32:00
+112	E040	Andrea Howard	andrea.howard@Company1.com	001-162-440-5396x802	E1	Marketing	Marketing Assistant	andrew.moreno@Company1.com	2022-08-03	Active	2025-06-01 02:15:00	2025-02-04 18:39:00
+113	E041	James Miller	james.miller@Company1.com	962-895-8180x95268	M1	Sales	Sales Manager	\N	2021-04-24	Active	2025-04-18 13:33:00	2025-04-22 17:16:00
+114	E042	Catherine Johnson	catherine.johnson@Company1.com	-3252	E3	Sales	Senior Sales Executive	james.miller@Company1.com	2025-03-01	Active	2025-02-28 04:06:00	2025-04-23 05:36:00
+115	E043	Thomas Walsh	thomas.walsh@Company1.com	372-448-0402x6579	E3	Sales	Senior Sales Executive	james.miller@Company1.com	2021-03-26	Active	2025-06-02 19:16:00	2025-03-04 14:34:00
+116	E044	Eduardo Hardy	eduardo.hardy@Company1.com	562.418.3701x3665	E2	Sales	Sales Executive	catherine.johnson@Company1.com	2023-11-23	Active	2025-01-19 05:57:00	2025-03-04 19:23:00
+117	E045	Adriana Johnston	adriana.johnston@Company1.com	001-980-556-0086	E2	Sales	Sales Executive	thomas.walsh@Company1.com	2020-07-28	Active	2025-02-16 17:13:00	2025-04-14 11:35:00
+118	E046	Matthew Peters	matthew.peters@Company1.com	356-056-6180	E2	Sales	Sales Executive	james.miller@Company1.com	2020-02-06	Active	2025-03-23 11:51:00	2025-06-04 04:26:00
+119	E047	Lori Gillespie	lori.gillespie@Company1.com	+1-666-352-7692x3434	E1	Sales	Sales Associate	james.miller@Company1.com	2021-02-23	Active	2025-11-02 15:51:00	2025-04-24 20:44:00
+120	E048	Sharon Esparza	sharon.esparza@Company1.com	6650272666	E1	Sales	Sales Associate	eduardo.hardy@Company1.com	2024-09-30	Active	2025-03-26 21:48:00	2025-07-04 12:37:00
+121	E049	Julie Cook	julie.cook@Company1.com	(826)274-5450x976	E1	Sales	Sales Associate	catherine.johnson@Company1.com	2020-05-17	Active	2025-01-02 22:15:00	2025-02-04 18:45:00
+166	E001	Randall Martinez	randall.martinez@Company1.com	946-124-8853	M1	Human Resources	HR Manager	\N	2022-08-15	Active	2025-08-03 19:03:00	2025-04-18 16:19:00
+167	E002	Douglas Lloyd	douglas.lloyd@Company1.com	216.986.0312	E3	Human Resources	Senior HR Specialist	randall.martinez@Company1.com	2022-12-11	Active	2025-12-03 22:49:00	2025-04-24 04:22:00
+168	E003	Caitlin Nelson	caitlin.nelson@Company1.com	(032)067-9524x064	E3	Human Resources	Senior HR Specialist	randall.martinez@Company1.com	2022-04-27	Active	2025-04-22 07:28:00	2025-04-13 15:01:00
+169	E004	Laurie Gordon	laurie.gordon@Company1.com	963-864-4879x925	E2	Human Resources	HR Coordinator	randall.martinez@Company1.com	2023-06-18	Active	2025-02-01 16:55:00	2025-04-26 18:52:00
+170	E005	Jade Scott	jade.scott@Company1.com	(156)432-9579	E2	Human Resources	HR Coordinator	randall.martinez@Company1.com	2021-03-05	Active	2025-02-26 15:35:00	2025-06-04 03:42:00
+171	E006	Kelly Carrillo	kelly.carrillo@Company1.com	-8850	E2	Human Resources	HR Coordinator	douglas.lloyd@Company1.com	2022-04-15	Active	2025-01-04 23:48:00	2025-03-04 00:11:00
+172	E007	Cindy Thomas	cindy.thomas@Company1.com	996.916.5831x77662	E1	Human Resources	HR Assistant	randall.martinez@Company1.com	2022-07-28	Active	2025-04-23 23:25:00	2025-05-04 13:25:00
+173	E008	Danielle Coleman	danielle.coleman@Company1.com	(571)315-1785	E1	Human Resources	HR Assistant	randall.martinez@Company1.com	2022-10-08	Active	2025-01-26 12:27:00	2025-04-23 02:11:00
+174	E009	Louis Bradford	louis.bradford@Company1.com	(380)776-9681x5767	E1	Human Resources	HR Assistant	jade.scott@Company1.com	2024-10-19	Active	2025-03-26 02:45:00	2025-05-04 09:39:00
+175	E010	Brittany Lopez	brittany.lopez@Company1.com	+12475584637x55565	E1	Human Resources	HR Assistant	douglas.lloyd@Company1.com	2021-10-16	Active	2025-02-22 13:31:00	2025-04-22 04:33:00
+176	E030	Martin Williams	martin.williams@Company1.com	0011329122169x4332	E1	IT	IT Support Specialist	nicole.norman@Company1.com	2023-03-03	Active	2025-03-03 20:57:00	2025-04-13 07:00:00
+177	E031	Monica Patrick	monica.patrick@Company1.com	0014153658202x1503	M1	Marketing	Marketing Manager	\N	2022-03-21	Active	2025-03-26 07:50:00	2025-04-14 22:17:00
+178	E033	Richard Herrera	richard.herrera@Company1.com	0015443089564x0593	E3	Marketing	Senior Marketing Analyst	monica.patrick@Company1.com	2021-08-18	Active	2025-04-19 19:21:00	2025-04-23 08:49:00
+179	E039	Joseph Willis	joseph.willis@Company1.com	0014044334390x6354	E1	Marketing	Marketing Assistant	alicia.braun@Company1.com	2023-08-12	Active	2025-03-03 17:21:00	2025-04-21 02:59:00
+180	E050	John Vasquez	john.vasquez@Company1.com	452-858-6199x5332	E1	Sales	Sales Associate	matthew.peters@Company1.com	2025-05-04	Active	2025-04-17 03:25:00	\N
 \.
 
 
@@ -28944,7 +28958,7 @@ SELECT pg_catalog.setval('public.comments_id_seq', 1, false);
 -- Name: employee_id_seq; Type: SEQUENCE SET; Schema: public; Owner: postgres
 --
 
-SELECT pg_catalog.setval('public.employee_id_seq', 165, true);
+SELECT pg_catalog.setval('public.employee_id_seq', 180, true);
 
 
 --
