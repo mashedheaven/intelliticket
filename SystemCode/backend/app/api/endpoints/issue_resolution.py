@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session
 from typing import List, Optional
 
@@ -42,8 +42,8 @@ def create_resolution(
 
 @router.get("/", response_model=List[IssueResolutionResponse])
 def read_resolutions(
-    skip: int = 0, 
-    limit: int = 100,
+    skip: int = Query(0, ge=0),
+    limit: int = Query(100, ge=0),
     category: Optional[str] = None,
     subcategory: Optional[str] = None,
     db: Session = Depends(get_db)
@@ -55,7 +55,7 @@ def read_resolutions(
     if subcategory:
         query = query.filter(IssueResolution.issue_sub_category == subcategory)
     
-    return query.offset(skip).limit(limit).all()
+    return query.order_by(IssueResolution.id).offset(skip).limit(limit).all()
 
 @router.get("/{resolution_id}", response_model=IssueResolutionResponse)
 def read_resolution(resolution_id: int, db: Session = Depends(get_db)):

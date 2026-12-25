@@ -20,21 +20,17 @@ def create_comment(comment: CommentCreate, db: Session = Depends(get_db)):
     db_comment.created_at = datetime.now()
     
     db.add(db_comment)
-    try:
-        db.commit()
-        db.refresh(db_comment)
-        return db_comment
-    except Exception as e:
-        db.rollback()
-        raise HTTPException(status_code=400, detail=f"Error creating comment: {str(e)}")
+    db.commit()
+    db.refresh(db_comment)
+    return db_comment
 
 @router.get("/", response_model=List[CommentResponse])
 def read_comments(
     ticket_id: Optional[str] = None,
     author: Optional[str] = None,
     comment_type: Optional[str] = None,
-    skip: int = 0, 
-    limit: int = 100, 
+    skip: int = Query(0, ge=0),
+    limit: int = Query(100, ge=0),
     db: Session = Depends(get_db)
 ):
     query = db.query(Comment)
@@ -46,7 +42,7 @@ def read_comments(
     if comment_type:
         query = query.filter(Comment.type == comment_type)
     
-    comments = query.order_by(Comment.created_at.desc()).offset(skip).limit(limit).all()
+    comments = query.order_by(Comment.created_at.desc(), Comment.id.desc()).offset(skip).limit(limit).all()
     return comments
 
 @router.get("/{comment_id}", response_model=CommentResponse)

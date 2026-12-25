@@ -17,7 +17,7 @@ class Employee(Base):
     date_joined = Column(Date)
     status = Column(Text, default="Active")
     created_at = Column(DateTime, default=func.now())
-    updated_at = Column(DateTime, default=func.now())
+    updated_at = Column(DateTime, default=func.now(), onupdate=func.now())
     
     # Relationships
     requested_incidents = relationship("Incident", foreign_keys="Incident.requester_employee_id", back_populates="requester")

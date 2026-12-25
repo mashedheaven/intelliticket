@@ -16,13 +16,9 @@ def create_issue_category(category: IssueCategoryCreate, db: Session = Depends(g
     
     db_category = IssueCategory(**category.dict())
     db.add(db_category)
-    try:
-        db.commit()
-        db.refresh(db_category)
-        return db_category
-    except Exception as e:
-        db.rollback()
-        raise HTTPException(status_code=400, detail=f"Error creating issue category: {str(e)}")
+    db.commit()
+    db.refresh(db_category)
+    return db_category
 
 @router.get("/", response_model=List[IssueCategoryResponse])
 def read_issue_categories(
@@ -34,17 +30,18 @@ def read_issue_categories(
     if support_group:
         query = query.filter(IssueCategory.support_group == support_group)
     
-    categories = query.all()
+    categories = query.order_by(IssueCategory.issue_category).all()
     return categories
 
-@router.get("/{category_name}", response_model=IssueCategoryResponse)
+# ":path" because names can have a slash in them, such as "Server Disk/Memory Utilization Alerts"
+@router.get("/{category_name:path}", response_model=IssueCategoryResponse)
 def read_issue_category(category_name: str, db: Session = Depends(get_db)):
     db_category = db.query(IssueCategory).filter(IssueCategory.issue_category == category_name).first()
     if db_category is None:
         raise HTTPException(status_code=404, detail="Issue category not found")
     return db_category
 
-@router.put("/{category_name}", response_model=IssueCategoryResponse)
+@router.put("/{category_name:path}", response_model=IssueCategoryResponse)
 def update_issue_category(
     category_name: str, 
     category: IssueCategoryUpdate, 
@@ -63,7 +60,7 @@ def update_issue_category(
     db.refresh(db_category)
     return db_category
 
-@router.delete("/{category_name}")
+@router.delete("/{category_name:path}")
 def delete_issue_category(category_name: str, db: Session = Depends(get_db)):
     db_category = db.query(IssueCategory).filter(IssueCategory.issue_category == category_name).first()
     if db_category is None:
