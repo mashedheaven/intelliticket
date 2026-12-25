@@ -153,7 +153,7 @@ python -m pytest tests/test_chatbot_ui.py tests/test_chatbot_flow.py tests/test_
 
 - `test_chatbot_ui.py` covers the card HTML and dashboard numbers.
 - `test_chatbot_flow.py` runs the real Streamlit app through every chat path with the API calls faked.
-- `test_ticket_routing.py` checks which help desk agent gets which ticket.
+- `test_ticket_routing.py` checks which help desk agent gets which ticket, and that each ticket gets its own number and dates.
 
 The repository also includes a Postman collection at [`SystemCode/tests/ITMS Collection.postman_collection.json`](SystemCode/tests/ITMS%20Collection.postman_collection.json). The other Python tests are in progress and currently need additional fixture/dependency cleanup before they are suitable as a reliable CI command.
 

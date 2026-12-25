@@ -1,7 +1,7 @@
 from fastapi import APIRouter, HTTPException, Body, Depends
 from typing import Dict, List, Any, Optional
 from pydantic import BaseModel, EmailStr
-from sqlalchemy import Integer, cast, func
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 from datetime import datetime
 import sys
@@ -80,6 +80,7 @@ from app.database import get_db
 from app.models.incident import Incident
 from app.models.employee import Employee
 from app.schemas.incident import IncidentCreate, IncidentResponse
+from app.utils.incident_utils import next_incident_number
 from classifier.ticket_assignment import assign_agent_to_ticket
 
 
@@ -122,18 +123,9 @@ def assign_and_create_ticket(
     agent = db.query(Employee).filter(Employee.email == agent_email).first()
     agent_name = agent.name if agent else None
 
-    # 3. Generate next incident number (if not using DB trigger)
-    max_number = (
-        db.query(func.max(cast(func.substr(Incident.number, 4), Integer)))
-        .filter(Incident.number.like("INC%"))
-        .scalar()
-    )
-    next_number = (max_number or 0) + 1
-    incident_number = f"INC{str(next_number).zfill(7)}"
-
-    # 4. Prepare incident creation data, using sublabel as subcategory and state from input
+    # 3. Prepare incident creation data, using sublabel as subcategory and state from input
     incident_data = IncidentCreate(
-        number=incident_number,
+        number=next_incident_number(db),
         short_description=ticket.text[:100],
         description=ticket.text,
         state=ticket.state or "Pending",  # Use state from input, default to Pending
@@ -146,12 +138,12 @@ def assign_and_create_ticket(
         urgency=ticket.urgency,
         severity=ticket.severity,
         assigned_to_email=agent_email,
-        assigned_to_name=agent_name,
-        created_at=datetime.now(),
-        updated_at=datetime.now()
+        assigned_to_name=agent_name
     )
 
-    db_incident = Incident(**incident_data.dict())
+    # IncidentCreate has no date fields and drops them without a word, so set them here
+    now = datetime.now()
+    db_incident = Incident(**incident_data.dict(), created_at=now, updated_at=now)
     db.add(db_incident)
     db.commit()
     db.refresh(db_incident)

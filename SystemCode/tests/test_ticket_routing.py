@@ -1,4 +1,6 @@
-"""Checks who gets which ticket. Needs the backend's packages, but no database, model or running server.
+"""Checks who gets which ticket, and that each one is saved with its own number and dates.
+
+Needs the backend's packages, but no database, model or running server.
 
 Run from SystemCode:  python -m pytest tests/test_ticket_routing.py
 """
@@ -8,6 +10,7 @@ import json
 import os
 import subprocess
 import sys
+from datetime import datetime, timedelta
 from types import ModuleType
 
 import pandas as pd
@@ -109,10 +112,23 @@ def create_ticket(monkeypatch):
     model.get_category_subcategory_resolutions = lambda text: {}
     monkeypatch.setitem(sys.modules, "classifier.prediction_utils", model)
     from sqlalchemy.orm import sessionmaker
-    from app.api.endpoints import classifier as endpoint
+    from app.api.endpoints import classifier as endpoint, incidents
     from app.database import Base
 
     engine = sqlalchemy.create_engine("sqlite://")
+    steps = []  # what the endpoints asked the database to do, in order
+
+    @sqlalchemy.event.listens_for(engine, "connect")
+    def add_postgres_lock(connection, _):
+        connection.create_function("pg_advisory_xact_lock", 1, lambda key: None)
+
+    @sqlalchemy.event.listens_for(engine, "before_cursor_execute")
+    def note_statement(connection, cursor, statement, *_):
+        for text, step in (("pg_advisory_xact_lock", "lock"), ("max(", "read highest number"), ("INSERT INTO incidents", "save")):
+            if text in statement:
+                steps.append(step)
+
+    sqlalchemy.event.listen(engine, "commit", lambda connection: steps.append("commit"))
     Base.metadata.create_all(engine, tables=[endpoint.Employee.__table__, endpoint.Incident.__table__])
     db = sessionmaker(bind=engine)()
     for number, email in enumerate(HELP_DESK):
@@ -124,7 +140,11 @@ def create_ticket(monkeypatch):
             text="VPN keeps dropping", user_email="nobody@example.com", impact="One User", urgency="Within 3 days", severity=severity)
         return endpoint.assign_and_create_ticket(request, db)
 
-    create.db, create.Incident = db, endpoint.Incident
+    def create_solved():
+        """What the chat sends after "Yes, it's fixed"."""
+        return incidents.create_incident(incidents.IncidentCreate(state="Resolved", short_description="Invalid Incident"), db)
+
+    create.db, create.Incident, create.solved, create.steps = db, endpoint.Incident, create_solved, steps
     yield create
     db.close()
 
@@ -139,3 +159,26 @@ def test_only_open_tickets_count(create_ticket):
     first = create_ticket()
     assert first.assigned_to_email == SENIOR[0] and first.assigned_to_name == SENIOR[0].split("@")[0]
     assert create_ticket().assigned_to_email == SENIOR[1]
+
+####################### NUMBERS AND DATES #######################
+
+def test_simultaneous_tickets_wait_for_their_number(create_ticket):
+    """Without the lock, tickets created together read the same highest number and all but one fail.
+
+    SQLite can't run that race, so check the order instead: lock first, and hold it until the ticket is saved.
+    """
+    for create in (create_ticket, create_ticket.solved):
+        create_ticket.steps.clear()
+        create()
+        assert create_ticket.steps == ["lock", "read highest number", "save", "commit"]
+
+def test_numbers_carry_on_from_the_highest(create_ticket):
+    create_ticket.db.add(create_ticket.Incident(number="INC2225143", state="Closed"))
+    create_ticket.db.commit()
+    assert create_ticket().number == "INC2225144"
+    assert create_ticket.solved()["number"] == "INC2225145"
+
+def test_tickets_are_saved_with_their_dates(create_ticket):
+    ticket = create_ticket()
+    for saved in (ticket.created_at, ticket.updated_at):
+        assert saved and datetime.now() - saved < timedelta(minutes=1)
