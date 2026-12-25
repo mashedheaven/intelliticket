@@ -30,7 +30,7 @@ elif option == "Chatbot":
     render_header()
     display_chat_history()
 
-    user_input = st.chat_input(get_chat_placeholder(), disabled=should_disable_chat_input())
+    user_input = st.chat_input(get_chat_placeholder(), key="chat_box", disabled=should_disable_chat_input())
 
     ####################### ROUTER #######################
 

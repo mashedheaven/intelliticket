@@ -485,7 +485,8 @@ html, body, .stApp, .stApp [data-testid="stMarkdownContainer"] {{ font-family: '
 .stApp .stMarkdown [data-testid="stMarkdownContainer"] > p:last-child {{ margin-bottom: 0; }}
 /* This stylesheet's own element should not take up a row. */
 .stApp [data-testid="stElementContainer"]:has(style) {{ display: none; }}
-.stApp {{
+/* The bar with the input box has the page's background too, so that messages disappear behind it. */
+.stApp, .stApp [data-testid="stBottom"] {{
     background-color: #090C12;
     background-image:
         radial-gradient(circle at calc(100% - 160px) -60px, rgba(94,234,212,0.11), rgba(94,234,212,0) 420px),
@@ -497,7 +498,8 @@ html, body, .stApp, .stApp [data-testid="stMarkdownContainer"] {{ font-family: '
 }}
 header[data-testid="stHeader"] {{ background: transparent; }}
 [data-testid="stHeaderActionElements"] {{ display: none; }}
-[data-testid="stBottom"], [data-testid="stBottom"] > div, [data-testid="stBottomBlockContainer"] {{ background: transparent; }}
+[data-testid="stBottom"] {{ -webkit-mask-image: linear-gradient(transparent, #000 16px); mask-image: linear-gradient(transparent, #000 16px); }}
+[data-testid="stBottom"] > div, [data-testid="stBottomBlockContainer"] {{ background: transparent; }}
 h1, h2, h3, h4, p, span, label, li {{ color: inherit; }}
 a {{ color: {TEAL}; }}
 
@@ -565,7 +567,10 @@ a {{ color: {TEAL}; }}
 {overlay_button_css("nav_dash")}
 """
 
-CHAT_CSS = ".block-container { max-width: 860px; padding-top: 2.2rem; }"
+CHAT_CSS = """.block-container { max-width: 860px; padding-top: 2.2rem; }
+/* Keep the end of the conversation in view while it grows. Streamlit scrolls down as well, but sometimes stops doing it. */
+[data-testid="stMainBlockContainer"] { overflow-anchor: none; }
+[data-testid="stMainBlockContainer"] + div { min-height: 1px; overflow-anchor: auto; }"""
 DASHBOARD_CSS = """.block-container { max-width: 1320px; padding-top: 2.2rem; }
 /* In a narrow panel, bars drop below their labels instead of being squeezed out. */
 .it-panel { container-type: inline-size; }
