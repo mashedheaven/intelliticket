@@ -20,20 +20,16 @@ def create_knowledge_article(article: KnowledgeArticleCreate, db: Session = Depe
     )
     
     db.add(db_article)
-    try:
-        db.commit()
-        db.refresh(db_article)
-        return db_article
-    except Exception as e:
-        db.rollback()
-        raise HTTPException(status_code=400, detail=f"Error creating knowledge article: {str(e)}")
+    db.commit()
+    db.refresh(db_article)
+    return db_article
 
 @router.get("/", response_model=List[KnowledgeArticleResponse])
 def read_knowledge_articles(
     search: Optional[str] = None,
     tag: Optional[str] = None,
-    skip: int = 0, 
-    limit: int = 100,
+    skip: int = Query(0, ge=0),
+    limit: int = Query(100, ge=0),
     db: Session = Depends(get_db)
 ):
     query = db.query(KnowledgeArticle)
@@ -49,7 +45,26 @@ def read_knowledge_articles(
     if tag:
         query = query.filter(KnowledgeArticle.tags.contains([tag]))
     
-    articles = query.order_by(KnowledgeArticle.updated_at.desc()).offset(skip).limit(limit).all()
+    articles = query.order_by(KnowledgeArticle.updated_at.desc(), KnowledgeArticle.id.desc()).offset(skip).limit(limit).all()
+    return articles
+
+@router.get("/search", response_model=List[KnowledgeArticleResponse], include_in_schema=False)
+@router.get("/search/", response_model=List[KnowledgeArticleResponse])
+def search_knowledge_articles(
+    query: str,
+    limit: int = Query(10, ge=0),
+    db: Session = Depends(get_db)
+):
+    """
+    Search knowledge articles by keywords in title and content
+    """
+    articles = db.query(KnowledgeArticle).filter(
+        or_(
+            KnowledgeArticle.title.ilike(f"%{query}%"),
+            KnowledgeArticle.content.ilike(f"%{query}%")
+        )
+    ).order_by(KnowledgeArticle.updated_at.desc(), KnowledgeArticle.id.desc()).limit(limit).all()
+    
     return articles
 
 @router.get("/{article_id}", response_model=KnowledgeArticleResponse)
@@ -88,21 +103,3 @@ def delete_knowledge_article(article_id: int, db: Session = Depends(get_db)):
     db.delete(db_article)
     db.commit()
     return {"message": "Knowledge article deleted successfully"}
-
-@router.get("/search/", response_model=List[KnowledgeArticleResponse])
-def search_knowledge_articles(
-    query: str,
-    limit: int = 10,
-    db: Session = Depends(get_db)
-):
-    """
-    Search knowledge articles by keywords in title and content
-    """
-    articles = db.query(KnowledgeArticle).filter(
-        or_(
-            KnowledgeArticle.title.ilike(f"%{query}%"),
-            KnowledgeArticle.content.ilike(f"%{query}%")
-        )
-    ).limit(limit).all()
-    
-    return articles

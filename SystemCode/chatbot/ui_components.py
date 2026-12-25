@@ -1,3 +1,4 @@
+from copy import copy
 import streamlit as st
 import time
 import uuid
@@ -15,6 +16,7 @@ SESSION_DEFAULTS = {
     "resolutions": [],
     "resolution_index": 0,
     "issue_text": "",
+    "ticket_number": None,
     "category": "",
     "subcategory": "",
     "buttons_shown": True,
@@ -24,12 +26,13 @@ SESSION_DEFAULTS = {
     "urgency_level": "",
     "people_impacted": None,
     "severity": "",
+    "ticket_request": {},
 }
 
 def init_session():
     for k, v in SESSION_DEFAULTS.items():
         if k not in st.session_state:
-            st.session_state[k] = list(v) if isinstance(v, list) else v
+            st.session_state[k] = copy(v)
     if "session_id" not in st.session_state:
         st.session_state.session_id = uuid.uuid4().hex[:4].upper()
     if "view" not in st.session_state:
@@ -37,7 +40,7 @@ def init_session():
 
 def reset_conversation():
     for k, v in SESSION_DEFAULTS.items():
-        st.session_state[k] = list(v) if isinstance(v, list) else v
+        st.session_state[k] = copy(v)
     st.session_state.session_id = uuid.uuid4().hex[:4].upper()
 
 ####################### STYLING #######################
@@ -93,18 +96,21 @@ def render_header():
 
 ####################### MESSAGES #######################
 
-def bot_say(message, card=None, delay=0.03):
-    """Stream a bot bubble word by word, then settle it with its card (if any)."""
-    # Save first: if the user clicks something mid-sentence, the rerun still has the whole message.
-    st.session_state.messages.append({"role": "assistant", "content": message, "card": card})
-    extra = theme.render_card(card)
-    placeholder = st.empty()
-    shown = ""
-    for chunk in message.split():
-        shown += chunk + " "
-        placeholder.markdown(theme.bot_message(shown + "▌"), unsafe_allow_html=True)
-        time.sleep(delay)
-    placeholder.markdown(theme.bot_message(message, extra), unsafe_allow_html=True)
+def bot_say(message, card=None, then=None, delay=0.03):
+    """Stream a bot bubble word by word, then settle it with its card (if any). `then` is said right after it."""
+    bubbles = [{"role": "assistant", "content": message, "card": card}]
+    if then:
+        bubbles.append({"role": "assistant", "content": then, "card": None})
+    # Save first: if the user clicks something mid-sentence, the rerun still has everything.
+    st.session_state.messages.extend(bubbles)
+    for bubble in bubbles:
+        placeholder = st.empty()
+        shown = ""
+        for chunk in bubble["content"].split():
+            shown += chunk + " "
+            placeholder.markdown(theme.bot_message(shown + "▌"), unsafe_allow_html=True)
+            time.sleep(delay)
+        placeholder.markdown(theme.bot_message(bubble["content"], theme.render_card(bubble["card"])), unsafe_allow_html=True)
 
 def user_say(message, mono=False):
     st.session_state.messages.append({"role": "user", "content": message, "mono": mono})

@@ -17,21 +17,17 @@ def create_user(user: UserCreate, db: Session = Depends(get_db)):
     
     db_user = User(**user.dict())
     db.add(db_user)
-    try:
-        db.commit()
-        db.refresh(db_user)
-        return db_user
-    except Exception as e:
-        db.rollback()
-        raise HTTPException(status_code=400, detail=f"Error creating user: {str(e)}")
+    db.commit()
+    db.refresh(db_user)
+    return db_user
 
 @router.get("/", response_model=List[UserResponse])
 def read_users(
     search: Optional[str] = None,
     role: Optional[str] = None,
     team: Optional[str] = None,
-    skip: int = 0, 
-    limit: int = 100,
+    skip: int = Query(0, ge=0),
+    limit: int = Query(100, ge=0),
     db: Session = Depends(get_db)
 ):
     query = db.query(User)
@@ -50,7 +46,7 @@ def read_users(
     if team:
         query = query.filter(User.team == team)
     
-    users = query.offset(skip).limit(limit).all()
+    users = query.order_by(User.id).offset(skip).limit(limit).all()
     return users
 
 @router.get("/{user_id}", response_model=UserResponse)

@@ -1,6 +1,3 @@
-
-import pytest
-
 def test_create_issue_resolution(client):
     """Test creating a new issue resolution."""
     resolution_data = {

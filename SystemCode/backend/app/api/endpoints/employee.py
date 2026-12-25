@@ -35,21 +35,14 @@ def create_employee(employee: EmployeeCreate, db: Session = Depends(get_db)):
     db_employee = Employee(**employee.dict())
     db.add(db_employee)
     
-    try:
-        db.commit()
-        db.refresh(db_employee)
-        return db_employee
-    except Exception as e:
-        db.rollback()
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"Error creating employee: {str(e)}"
-        )
+    db.commit()
+    db.refresh(db_employee)
+    return db_employee
 
 @router.get("/", response_model=List[EmployeeResponse])
 def read_employees(
-    skip: int = 0, 
-    limit: int = 100, 
+    skip: int = Query(0, ge=0),
+    limit: int = Query(100, ge=0),
     department: Optional[str] = None,
     status: Optional[str] = None,
     band: Optional[str] = None,
@@ -60,27 +53,21 @@ def read_employees(
     """
     Retrieve employees with optional filtering by department, status, band, name, and email.
     """
-    try:
-        query = db.query(Employee)
-        
-        if department:
-            query = query.filter(Employee.department == department)
-        if status:
-            query = query.filter(Employee.status == status)
-        if band:
-            query = query.filter(Employee.band == band)
-        if name:
-            query = query.filter(Employee.name.ilike(f"%{name}%"))
-        if email:
-            query = query.filter(Employee.email.ilike(f"%{email}%"))
-        
-        employees = query.offset(skip).limit(limit).all()
-        return employees
-    except Exception as e:
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Error retrieving employees: {str(e)}"
-        )
+    query = db.query(Employee)
+    
+    if department:
+        query = query.filter(Employee.department == department)
+    if status:
+        query = query.filter(Employee.status == status)
+    if band:
+        query = query.filter(Employee.band == band)
+    if name:
+        query = query.filter(Employee.name.ilike(f"%{name}%"))
+    if email:
+        query = query.filter(Employee.email.ilike(f"%{email}%"))
+    
+    employees = query.order_by(Employee.employee_id).offset(skip).limit(limit).all()
+    return employees
 
 @router.get("/{employee_id}", response_model=EmployeeResponse)
 def read_employee(employee_id: str, db: Session = Depends(get_db)):
@@ -121,16 +108,9 @@ def update_employee(employee_id: str, employee: EmployeeUpdate, db: Session = De
     for key, value in update_data.items():
         setattr(db_employee, key, value)
     
-    try:
-        db.commit()
-        db.refresh(db_employee)
-        return db_employee
-    except Exception as e:
-        db.rollback()
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"Error updating employee: {str(e)}"
-        )
+    db.commit()
+    db.refresh(db_employee)
+    return db_employee
 
 @router.delete("/{employee_id}")
 def delete_employee(employee_id: str, db: Session = Depends(get_db)):

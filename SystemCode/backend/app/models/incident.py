@@ -44,4 +44,4 @@ class Incident(Base):
     # Relationships
     requester = relationship("Employee", foreign_keys=[requester_employee_id], back_populates="requested_incidents")
     assigned_to = relationship("Employee", foreign_keys=[assigned_to_employee_id], back_populates="assigned_incidents")
-    comments = relationship("Comment", back_populates="incident")
+    comments = relationship("Comment", back_populates="incident", cascade="all, delete-orphan")

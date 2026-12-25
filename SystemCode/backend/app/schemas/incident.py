@@ -34,11 +34,38 @@ class IncidentBase(BaseModel):
     assigned_to_name: Optional[str] = None
     assigned_to_email: Optional[str] = None
 
-class IncidentCreate(IncidentBase):
-    number: Optional[str] = None #str = Field(..., description="Unique identifier for the incident")
+class IncidentInput(IncidentBase):
+    """
+    What callers can send. The limits are the sizes of the database columns.
+    """
+    priority: Optional[str] = Field(None, max_length=20)
+    state: Optional[str] = Field(None, max_length=20)
+    task_type: Optional[str] = Field(None, max_length=20)
+    tower: Optional[str] = Field(None, max_length=50)
+    configuration_item: Optional[str] = Field(None, max_length=100)
+    impact: Optional[str] = Field(None, max_length=100)
+    root_cause: Optional[str] = Field(None, max_length=100)
+    urgency: Optional[str] = Field(None, max_length=20)
+    severity: Optional[str] = Field(None, max_length=20)
+    resolution_codes: Optional[str] = Field(None, max_length=100)
+    ci_root_cause: Optional[str] = Field(None, max_length=100)
+    requester_employee_id: Optional[str] = Field(None, max_length=20)
+    requester_phone: Optional[str] = Field(None, max_length=20)
+    assigned_to_employee_id: Optional[str] = Field(None, max_length=20)
 
-class IncidentUpdate(IncidentBase):
+class IncidentCreate(IncidentInput):
+    # Tickets from another system bring their own number and dates. Without them, the API fills them in.
+    number: Optional[str] = Field(None, max_length=20)
+    reopen_date: Optional[datetime] = None
+    created_at: Optional[datetime] = None
+    updated_at: Optional[datetime] = None
+
+class IncidentUpdate(IncidentInput):
     pass
+
+class IncidentResolve(BaseModel):
+    resolution_notes: Optional[str] = None
+    resolution_codes: Optional[str] = Field(None, max_length=100)
 
 class IncidentResponse(IncidentBase):
     number: str
@@ -47,5 +74,4 @@ class IncidentResponse(IncidentBase):
     updated_at: Optional[datetime] = None
     
     class Config:
-        orm_mode = True
         from_attributes = True

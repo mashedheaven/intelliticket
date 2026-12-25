@@ -31,6 +31,7 @@ dist/
 # Jupyter and application runtime output
 .ipynb_checkpoints/
 *.log
+import_log.txt
 logs/
 *.db
 *.sqlite

@@ -1,6 +1,4 @@
-
 from unittest.mock import patch
-import pytest
 
 def test_end_to_end_ticket_workflow(client):
     """Test the entire ticket workflow from creation to resolution."""
@@ -56,7 +54,7 @@ def test_end_to_end_ticket_workflow(client):
 def test_classifier_to_ticket_integration(client):
     """Test the integration between classifier and ticket creation."""
     # This test requires mocking the classifier
-    with patch('classifier.prediction_utils.get_category_subcategory_resolutions') as mock_classifier:
+    with patch('app.api.endpoints.classifier.get_category_subcategory_resolutions') as mock_classifier:
         # Mock the classifier response
         mock_classifier.return_value = {
             "category": "Hardware",
@@ -80,12 +78,12 @@ def test_classifier_to_ticket_integration(client):
         
         # 2. Get classification for an issue
         classification_payload = {"description": "My printer is not working"}
-        response = client.post("/api/classifier/getCategorySubCategoryResolution", json=classification_payload)
+        response = client.post("/classifier/getCategorySubCategoryResolution", json=classification_payload)
         assert response.status_code == 200
         classification = response.json()
         
         # 3. Create a ticket using the classification
-        with patch('classifier.ticket_assignment.assign_agent_to_ticket') as mock_assign:
+        with patch('app.api.endpoints.classifier.assign_agent_to_ticket') as mock_assign:
             mock_assign.return_value = {
                 "text": "My printer is not working",
                 "label": classification["category"],
@@ -110,7 +108,7 @@ def test_classifier_to_ticket_integration(client):
                 "severity": "Medium"
             }
             
-            response = client.post("/api/classifier/assign-and-create-ticket", json=ticket_payload)
+            response = client.post("/classifier/assign-and-create-ticket", json=ticket_payload)
             assert response.status_code == 200
             ticket = response.json()
             

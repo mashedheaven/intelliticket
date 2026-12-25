@@ -30,9 +30,9 @@ class EmployeeUpdate(BaseModel):
 class EmployeeResponse(EmployeeBase):
     id: int
     employee_id: str
-    created_at: datetime
-    updated_at: datetime
+    # Not every imported record has them, and one without would make the whole list fail
+    created_at: Optional[datetime] = None
+    updated_at: Optional[datetime] = None
     
     class Config:
-        orm_mode = True
         from_attributes = True

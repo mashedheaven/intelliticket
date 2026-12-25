@@ -23,6 +23,7 @@
 --     - reopen_date: Timestamp when the incident was reopened.
 --     - created_at: Timestamp when the ticket was submitted.
 --     - updated_at: Timestamp of the last update.
+--     - resolution_date_time: Timestamp when the ticket was resolved or closed.
 
 -- issue_categorization table:
 --   - Stores issue categorization data.
@@ -379,3 +380,8 @@ ALTER TABLE public.incidents
 ADD COLUMN classified_sub_category TEXT;
 
 COMMENT ON COLUMN public.incidents.classified_sub_category IS 'Sub-category classification of the incident';
+
+ALTER TABLE public.incidents
+ADD COLUMN resolution_date_time TIMESTAMP;
+
+COMMENT ON COLUMN public.incidents.resolution_date_time IS 'When the ticket was resolved or closed';

@@ -1,11 +1,9 @@
-
 import pytest
-from unittest.mock import patch, MagicMock
+from unittest.mock import patch
 
 def test_get_category_subcategory_resolution(client):
     """Test the classifier endpoint for categorization and resolution."""
-    # This test may need mocking depending on your implementation
-    with patch('classifier.prediction_utils.get_category_subcategory_resolutions') as mock_classifier:
+    with patch('app.api.endpoints.classifier.get_category_subcategory_resolutions') as mock_classifier:
         # Mock the classifier response
         mock_classifier.return_value = {
             "category": "Network",
@@ -19,7 +17,7 @@ def test_get_category_subcategory_resolution(client):
         
         # Test the endpoint
         payload = {"description": "I cannot connect to the internet"}
-        response = client.post("/api/classifier/getCategorySubCategoryResolution", json=payload)
+        response = client.post("/classifier/getCategorySubCategoryResolution", json=payload)
         
         assert response.status_code == 200
         data = response.json()
@@ -40,7 +38,7 @@ def test_assign_and_create_ticket(client):
     client.post("/employees/", json=employee_data)
     
     # Mock the ticket assignment function
-    with patch('classifier.ticket_assignment.assign_agent_to_ticket') as mock_assign:
+    with patch('app.api.endpoints.classifier.assign_agent_to_ticket') as mock_assign:
         mock_assign.return_value = {
             "text": "Issue with the login page not loading properly.",
             "label": "Technical Issue",
@@ -68,7 +66,7 @@ def test_assign_and_create_ticket(client):
             "state": "Pending"
         }
         
-        response = client.post("/api/classifier/assign-and-create-ticket", json=payload)
+        response = client.post("/classifier/assign-and-create-ticket", json=payload)
         
         assert response.status_code == 200
         data = response.json()
@@ -78,3 +76,10 @@ def test_assign_and_create_ticket(client):
         assert data["assigned_to_email"] == "frank@example.com"
         assert data["assigned_to_name"] == "Frank Thomas"
         assert "number" in data
+
+@pytest.mark.parametrize("answer, longest", [("impact", 100), ("urgency", 20), ("severity", 20), ("state", 20)])
+def test_too_long_answers_are_refused(client, answer, longest):
+    ticket = {"text": "x", "user_email": "user@example.com", "impact": "One User", "urgency": "Today", "severity": "Low"}
+    response = client.post("/classifier/assign-and-create-ticket", json={**ticket, answer: "x" * (longest + 1)})
+    assert response.status_code == 422
+    assert client.get("/incidents/").json() == []

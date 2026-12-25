@@ -8,7 +8,7 @@ import logging
 logging.basicConfig(
     level=logging.INFO,
     format='%(asctime)s - %(levelname)s - %(message)s',
-    filename='import_log.txt'
+    handlers=[logging.FileHandler('import_log.txt'), logging.StreamHandler()]  # in a file and on the screen
 )
 
 # API endpoint

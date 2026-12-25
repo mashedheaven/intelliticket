@@ -7,7 +7,7 @@ class Comment(Base):
     __tablename__ = "comments"
     
     id = Column(Integer, primary_key=True)
-    ticket_id = Column(String(20), ForeignKey("incidents.number"))
+    ticket_id = Column(String(20), ForeignKey("incidents.number"), nullable=False)
     comment = Column(Text, nullable=False)
     author = Column(Text, nullable=False)
     type = Column(Text, nullable=False)  # 'Work note' or 'Additional comment'

@@ -9,7 +9,7 @@ The runnable application is in [`SystemCode`](SystemCode/).
 - A FastAPI backend for incidents, comments, employees, knowledge articles, categories, issue resolutions, and users
 - A Streamlit interface with an incident-reporting chatbot and analysis dashboard
 - ML-assisted incident categorisation and rule-based ticket assignment
-- PostgreSQL schema and seed data, plus monitoring and API-test assets
+- PostgreSQL schema and seed data, automated tests, and a Postman collection
 
 ## Project layout
 
@@ -20,19 +20,17 @@ The runnable application is in [`SystemCode`](SystemCode/).
 | [`SystemCode/backend/classifier`](SystemCode/backend/classifier/) | Classification and ticket-assignment logic |
 | [`SystemCode/classifier`](SystemCode/classifier/) | Earlier copy of the classification and assignment logic, not used by the application |
 | [`SystemCode/sql_scripts`](SystemCode/sql_scripts/) | PostgreSQL schema, data import, and SQL utilities |
-| [`SystemCode/monitoring`](SystemCode/monitoring/) | Metrics exporter and Grafana dashboard definition |
-| [`SystemCode/tests`](SystemCode/tests/) | Postman collection and in-progress Python tests |
+| [`SystemCode/monitoring`](SystemCode/monitoring/) | Placeholders for monitoring, still empty |
+| [`SystemCode/tests`](SystemCode/tests/) | Automated tests and Postman collection |
 | [`Miscellaneous`](Miscellaneous/) | Source datasets and import notebook |
 
 ## Prerequisites
 
 - Python 3.9 or later
-- PostgreSQL 17 or later, including the `psql` and `createdb` commands
+- PostgreSQL 15 or later, including the `psql` and `createdb` commands
 - Internet access for the first dependency/model download
 
-The supplied `.bat` files automate a Windows-oriented setup. For macOS, Linux, or a custom PostgreSQL installation, use the manual steps below.
-
-> The included SQL export was created with PostgreSQL 17.4. The current Windows installer script references PostgreSQL 15.4 while `db_setup.bat` assumes a PostgreSQL 17 path, so use the manual database instructions if the scripts cannot find `psql`.
+The supplied `.bat` files automate the setup on Windows, and install Python 3.12 and PostgreSQL 17 if they are missing. For macOS, Linux, or a PostgreSQL installation of your own, use the manual steps below.
 
 ## Quick start on Windows
 
@@ -50,7 +48,11 @@ db_setup.bat
 start.bat
 ```
 
-`start.bat` starts the backend on port 8000 and the Streamlit interface on port 8501. The first backend launch can take longer because the classifier may download and initialise its model.
+If `python_check.bat` had to install Python, open a new window before the next step. `db_setup.bat` works with the PostgreSQL installation from `postgresql_check.bat`, and leaves an existing `itmsdev` database as it is.
+
+`start.bat` starts the backend on port 8000 and the Streamlit interface on port 8501, then opens the chatbot in your browser. Press Enter in its window to stop both.
+
+> The very first start downloads the BERT model and trains the classifier. Without a graphics card that can take half an hour or more. Later starts take seconds.
 
 ## Manual setup
 
@@ -110,9 +112,13 @@ psql -v ON_ERROR_STOP=1 -U YOUR_USER -d itmsdev -f sql_scripts/updated_export.du
 
 ### Start the application
 
-Open two terminals with the virtual environment activated.
+From `SystemCode`, with the virtual environment activated:
 
-In the first terminal, run the API:
+```bash
+python start.py
+```
+
+This does the same as `start.bat`. To see changes to the backend code straight away, run the two parts in a terminal each instead. In the first terminal, run the API:
 
 ```bash
 cd SystemCode/backend
@@ -134,7 +140,19 @@ Then open:
 
 ## Data and models
 
-The dashboard reads the CSV files in `SystemCode/chatbot`, and the classifier uses `1000Records_incident.xlsx`. These files are included in the repository. On its first run, the classifier can download model assets and create local model output; allow additional startup time and keep generated model files out of version control.
+The dashboard reads the CSV files in `SystemCode/chatbot`, and the classifier learns from `1000Records_incident.xlsx`. These files are included in the repository.
+
+The trained model is saved in `SystemCode/backend/classifier/saved_model`, together with a chart of the training (`training_progress.png`). Delete that folder to train it again on the next start, for example after changing the spreadsheet.
+
+Tickets are assigned to people from the `employee` table whose department is `Helpdesk` and whose status is `Active`. A ticket is as serious as the most serious of its impact, urgency, severity, and the requester's band. That level is saved as its priority: high goes to bands M1 and E3, medium to E2, and low to E1. Among those, the person with the fewest open tickets is next.
+
+[`import.ipynb`](Miscellaneous/import_records_from_xlsx/import.ipynb) adds the tickets and staff from the spreadsheets next to it to a running installation. The supplied database already contains both.
+
+### Updating an older installation
+
+- Install the dependencies again.
+- Delete `SystemCode/backend/classifier/saved_model` once. Older models were trained with the category weights mixed up.
+- Run the cell of `import.ipynb` that reads `Employee.xlsx` once. Older databases have most staff records in the wrong columns, and 15 people are missing.
 
 ## Verification and tests
 
@@ -144,18 +162,20 @@ After the backend starts, verify the service with:
 curl http://127.0.0.1:8000/health
 ```
 
-These tests need no running backend or database. From `SystemCode`:
+The automated tests need no running backend. From `SystemCode`:
 
 ```bash
-python -m pip install pytest
-python -m pytest tests/test_chatbot_ui.py tests/test_chatbot_flow.py tests/test_ticket_routing.py
+python -m pip install pytest httpx
+python -m pytest tests
 ```
 
+- `backend_tests` runs the whole API on a temporary PostgreSQL database, which it creates next to the one in `DATABASE_URL` and deletes afterwards. Without a PostgreSQL server these tests are skipped.
 - `test_chatbot_ui.py` covers the card HTML and dashboard numbers.
 - `test_chatbot_flow.py` runs the real Streamlit app through every chat path with the API calls faked.
+- `test_classifier.py` trains, saves, and loads a tiny stand-in for the classifier.
 - `test_ticket_routing.py` checks which help desk agent gets which ticket, and that each ticket gets its own number and dates.
 
-The repository also includes a Postman collection at [`SystemCode/tests/ITMS Collection.postman_collection.json`](SystemCode/tests/ITMS%20Collection.postman_collection.json). The other Python tests are in progress and currently need additional fixture/dependency cleanup before they are suitable as a reliable CI command.
+The repository also includes a Postman collection at [`SystemCode/tests/ITMS Collection.postman_collection.json`](SystemCode/tests/ITMS%20Collection.postman_collection.json). Its requests go to the address in the collection variable `URL`.
 
 ## Security and repository hygiene
 

@@ -1,4 +1,5 @@
-from sqlalchemy import Column, Integer, Text, ARRAY, DateTime, func, Index
+from sqlalchemy import Column, Integer, Text, DateTime, func, Index
+from sqlalchemy.dialects.postgresql import ARRAY  # the general ARRAY can't search by tag
 from app.database import Base
 
 class KnowledgeArticle(Base):

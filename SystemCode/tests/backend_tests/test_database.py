@@ -1,12 +1,12 @@
-# tests/test_database.py
 import pytest
+from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 
 def test_database_connection(db_session):
     """Test that the database connection is working."""
     try:
         # Execute a simple query
-        result = db_session.execute("SELECT 1").scalar()
+        result = db_session.execute(text("SELECT 1")).scalar()
         assert result == 1
     except SQLAlchemyError as e:
         pytest.fail(f"Database connection test failed: {e}")
@@ -30,13 +30,12 @@ def test_transaction_rollback(db_session):
     assert result is not None
     assert result.name == "Temporary Employee"
     
-    # The transaction will be rolled back after the test
-    # No need to commit
+    # Without a commit, nothing is kept
+    db_session.rollback()
+    assert db_session.query(Employee).filter_by(employee_id="TEMP001").first() is None
 
-def test_database_constraints(db_session, client):
+def test_database_constraints(client):
     """Test that database constraints are enforced."""
-    from app.models.employee import Employee
-    
     # Create an employee
     employee_data = {
         "employee_id": "EMP011",
