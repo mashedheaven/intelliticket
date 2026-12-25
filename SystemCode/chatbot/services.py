@@ -34,9 +34,26 @@ def check_ticket_status(ticket_id):
 def get_issue_resolution(description):
     return _call("POST", "/classifier/getCategorySubCategoryResolution", json={"description": description})
 
-def create_resolved_ticket():
-    success, data = _call("POST", "/incidents/", json={"state": "Resolved", "short_description": "Invalid Incident"})
+def create_resolved_ticket(issue, category, subcategory, resolution):
+    success, data = _call("POST", "/incidents/", json={
+        "state": "Resolved",
+        "short_description": issue[:100],
+        "description": issue,
+        "classified_category": category,
+        "classified_sub_category": subcategory,
+        "resolution_notes": resolution,
+    })
     return success, data.get("number") if success else data
 
 def assign_and_create_ticket(payload):
     return _call("POST", "/classifier/assign-and-create-ticket", json=payload)
+
+def save_feedback(ticket_id, author, feedback):
+    """Kept as a comment on the ticket, so the support team can read it there."""
+    success, _ = _call("POST", "/comments/", json={
+        "ticket_id": ticket_id,
+        "author": author,
+        "type": "Additional comment",
+        "comment": f"Chatbot feedback: {feedback}",
+    })
+    return success
