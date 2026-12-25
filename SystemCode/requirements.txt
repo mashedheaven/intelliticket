@@ -1,18 +1,8 @@
 scikit-learn
 pandas
-hug
-tensorflow
-prometheus_client
-grafana
-jupyterlab
+jupyterlab   # For the import notebook in Miscellaneous
 streamlit>=1.50
-mlxtend
-openai
 requests
-numpy
-joblib   # For saving the model (if using scikit-learn)
-transformers   # For HuggingFace models (if using)
+transformers   # For the BERT model of the classifier
 torch
-datasets
 experta
-plotly
