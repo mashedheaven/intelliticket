@@ -267,7 +267,7 @@ class Session:
     def __init__(self, stop_at=None):
         self.values = {
             "issue_text": "VPN keeps dropping", "category": "Network", "subcategory": "VPN", "user_email": "priya@example.com",
-            "urgency_level": "Today", "people_impacted": "One User", "severity": "Low", "messages": [], "ticket_request": {},
+            "urgency_level": "Today", "people_impacted": "One User", "severity": "Low", "messages": [], "ticket_request": {}, "step": 6,
         }
         self.uses_left = stop_at
 
@@ -279,12 +279,16 @@ class Session:
         return self.values[name]
 
 def test_double_click_creates_one_ticket(backend, monkeypatch):
+    """Depending on the Streamlit version, the second click comes while the ticket is being created or after that."""
     chat = Session()
     monkeypatch.setattr(state_handlers, "st", SimpleNamespace(session_state=chat))
     state_handlers.send_ticket()
     state_handlers.send_ticket()
     assert chat.ticket_request["sent"].result()[0]
-    assert len(backend.created()) == 1 and len(chat.messages) == 1
+    chat.values["step"] = 10
+    chat.ticket_request.clear()
+    state_handlers.send_ticket()
+    assert not chat.ticket_request and len(backend.created()) == 1 and len(chat.messages) == 1
 
 def test_sending_a_ticket_is_all_or_nothing(backend, monkeypatch):
     """If a click elsewhere stops the run halfway, no ticket may exist that the chat does not know about."""

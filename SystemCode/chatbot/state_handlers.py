@@ -168,11 +168,11 @@ def handle_step_5(user_input):
     st.rerun()
 
 def pick_option(state_key, option):
-    if not st.session_state.ticket_request:
+    if st.session_state.step == 6 and not st.session_state.ticket_request:
         st.session_state[state_key] = option
 
 def send_ticket():
-    ticket_request, messages = st.session_state.ticket_request, st.session_state.messages
+    step, ticket_request, messages = st.session_state.step, st.session_state.ticket_request, st.session_state.messages
     picks = (st.session_state.urgency_level, st.session_state.people_impacted, st.session_state.severity)
     payload = {
         "text": st.session_state.issue_text,
@@ -186,7 +186,8 @@ def send_ticket():
     }
     # Any use of st.session_state can stop the run, if the user has clicked something else in the meantime.
     # There is none from here on, so the ticket is either sent and remembered, or not sent at all.
-    if not ticket_request:  # a double click sends it once
+    # The second half of a double click comes while the ticket is being created, or after that.
+    if step == 6 and not ticket_request:
         messages.append({"role": "user", "content": " · ".join(picks), "mono": False})
         ticket_request["sent"] = ticket_requests.submit(assign_and_create_ticket, payload)
 
