@@ -270,12 +270,13 @@
 						"method": "DELETE",
 						"header": [],
 						"url": {
-							"raw": "{{URL}}/issue-resolutions",
+							"raw": "{{URL}}/issue-resolutions/1",
 							"host": [
 								"{{URL}}"
 							],
 							"path": [
-								"issue-resolutions"
+								"issue-resolutions",
+								"1"
 							]
 						}
 					},
@@ -452,18 +453,25 @@
 							}
 						},
 						"url": {
-							"raw": "{{URL}}/assign_and_create_ticket",
+							"raw": "{{URL}}/classifier/assign-and-create-ticket",
 							"host": [
 								"{{URL}}"
 							],
 							"path": [
-								"assign_and_create_ticket"
+								"classifier",
+								"assign-and-create-ticket"
 							]
 						}
 					},
 					"response": []
 				}
 			]
+		}
+	],
+	"variable": [
+		{
+			"key": "URL",
+			"value": "http://127.0.0.1:8000"
 		}
 	]
 }
