@@ -1,5 +1,3 @@
-# tests/test_employees.py
-import pytest
 from datetime import date
 
 def test_create_employee(client):
@@ -119,8 +117,18 @@ def test_delete_employee(client):
     
     # Then delete the employee
     response = client.delete("/employees/EMP006")
-    assert response.status_code == 204
+    assert response.status_code == 200
+    assert response.json()["deleted_employee"] == {"id": "EMP006", "name": "Dave Miller"}
     
     # Verify deletion
     response = client.get("/employees/EMP006")
     assert response.status_code == 404
+
+def test_employee_without_dates(client, db_session):
+    """One of the supplied records has no date of its last change. That must not break the list."""
+    from sqlalchemy import text
+
+    client.post("/employees/", json={"employee_id": "EMP013", "name": "Ivy Chen", "email": "ivy@example.com"})
+    db_session.execute(text("UPDATE employee SET created_at = NULL, updated_at = NULL"))
+    db_session.commit()
+    assert [employee["name"] for employee in client.get("/employees/").json()] == ["Ivy Chen"]
